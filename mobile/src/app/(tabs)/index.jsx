@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native"
 import { useRouter } from "expo-router"
 import { Button, Card, Chip, ProgressBar, Screen, SectionTitle } from "../../components/ui"
 import {
+  PLAY_ITEMS,
   TOPICS,
   TOTAL_WORDS,
   hardWordsFrom,
@@ -10,6 +11,7 @@ import {
   topicGroups
 } from "../../lib/data"
 import { useKids } from "../../lib/progress"
+import { speakWord } from "../../lib/speech"
 import { colors, radius, text } from "../../lib/theme"
 
 const FILTERS = [
@@ -32,6 +34,13 @@ export default function HomeScreen() {
   )
   const doneTopics = Object.keys(kids.topicsDone).length
   const level = levelProgress(kids.stars)
+  const lang = kids.settings.lang || "id"
+  const today = useMemo(() => {
+    const day = Math.floor(Date.now() / 86400000)
+    return PLAY_ITEMS[day % PLAY_ITEMS.length]
+  }, [])
+  const hour = new Date().getHours()
+  const greeting = hour < 11 ? "Selamat pagi" : hour < 15 ? "Selamat siang" : hour < 18 ? "Selamat sore" : "Selamat malam"
   const resume =
     groups.flatMap(group => group.topics).find(topic => topic.id === kids.lastTopic) ||
     TOPICS.find(topic => !kids.topicsDone[topic.id]) ||
@@ -61,6 +70,7 @@ export default function HomeScreen() {
       <View style={styles.hero}>
         <Text style={styles.mascot}>🦉</Text>
         <View style={styles.heroCopy}>
+          <Text style={styles.greeting}>{greeting}, teman kecil! 👋</Text>
           <Text style={text.h1}>Ayo belajar sambil bermain!</Text>
           <Text style={text.muted}>
             Kumpulkan bintang ⭐, naik level, dan buka stiker rahasia bersama Burhan si burung hantu.
@@ -118,6 +128,25 @@ export default function HomeScreen() {
           onPress={() => router.push(`/belajar?topic=${resume.id}`)}
         />
       </Card>
+
+      <Pressable
+        onPress={() => speakWord(today, lang)}
+        accessibilityRole="button"
+        accessibilityLabel={`Dengarkan kata hari ini: ${today[lang] || today.en}`}
+      >
+        <Card style={[styles.dailyCard, { borderLeftColor: colors.yellow, borderLeftWidth: 8 }]}>
+          <Text style={styles.dailyEmoji}>{today.emoji}</Text>
+          <View style={styles.flex}>
+            <Text style={styles.dailyKicker}>🌟 Kata hari ini</Text>
+            <Text style={text.h2}>{today[lang] || today.en}</Text>
+            <Text style={text.muted}>
+              {today.id} · {today.en}
+            </Text>
+            <Text style={styles.dailyArabic}>{today.ar}</Text>
+            <Text style={styles.dailyHint}>Ketuk untuk mendengar 🔊</Text>
+          </View>
+        </Card>
+      </Pressable>
 
       {hardWords.length ? (
         <Card style={styles.hardCard}>
@@ -232,6 +261,18 @@ const styles = StyleSheet.create({
   statLabel: { fontSize: 10, fontWeight: "800", color: colors.muted, textAlign: "center" },
   resumeCard: { flexDirection: "row", alignItems: "center", gap: 10 },
   resumeKicker: { fontSize: 11, fontWeight: "800", color: colors.blue, letterSpacing: 0.4 },
+  greeting: { fontSize: 12, fontWeight: "800", color: colors.muted },
+  dailyCard: { flexDirection: "row", alignItems: "center", gap: 12, borderColor: "#ffe8a8" },
+  dailyEmoji: { fontSize: 52 },
+  dailyKicker: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: "#b07d00",
+    letterSpacing: 0.6,
+    textTransform: "uppercase"
+  },
+  dailyArabic: { fontSize: 17, fontWeight: "700", color: colors.ink, writingDirection: "rtl" },
+  dailyHint: { fontSize: 11, fontWeight: "700", color: colors.muted },
   hardCard: { gap: 8, borderColor: "#ffd6dd" },
   hardRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   hardChip: {

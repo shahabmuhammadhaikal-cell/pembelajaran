@@ -12,7 +12,7 @@ export const DEFAULT_KIDS = {
   stickers: {},
   stories: {},
   mistakes: {},
-  best: { guess: 0, listen: 0, sentence: 0, letter: 0 },
+  best: { guess: 0, listen: 0, sentence: 0, letter: 0, match: 0 },
   lastTopic: "",
   settings: { lang: "id", sound: true, slow: false, length: "normal" }
 }

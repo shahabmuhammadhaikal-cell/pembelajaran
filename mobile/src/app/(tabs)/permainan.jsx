@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react"
 import { Pressable, StyleSheet, Text, View } from "react-native"
 import { Card, Screen, SectionTitle } from "../../components/ui"
 import KidsGame, { GAMES } from "../../games/KidsGame"
+import MatchGame from "../../games/MatchGame"
 import { useKids } from "../../lib/progress"
 import { colors, radius, text } from "../../lib/theme"
 
@@ -36,13 +37,22 @@ export default function GamesTab() {
   if (mode) {
     return (
       <Screen scroll={false} edges={["top"]} contentStyle={styles.gameScreen}>
-        <KidsGame
-          mode={mode}
-          settings={kids.settings}
-          onExit={() => setMode(null)}
-          onFinish={handleFinish}
-          onMistake={actions.recordMistake}
-        />
+        {mode === "match" ? (
+          <MatchGame
+            settings={kids.settings}
+            onExit={() => setMode(null)}
+            onFinish={handleFinish}
+            onMistake={actions.recordMistake}
+          />
+        ) : (
+          <KidsGame
+            mode={mode}
+            settings={kids.settings}
+            onExit={() => setMode(null)}
+            onFinish={handleFinish}
+            onMistake={actions.recordMistake}
+          />
+        )}
       </Screen>
     )
   }
@@ -70,6 +80,13 @@ export default function GamesTab() {
           <Text style={styles.arrow}>▶</Text>
         </Pressable>
       ))}
+
+      <Card style={styles.tipCard}>
+        <Text style={text.h3}>💡 Main tiap hari</Text>
+        <Text style={text.muted}>
+          Setiap permainan memberi 2 bintang. Selesaikan dengan benar untuk membuka stiker baru.
+        </Text>
+      </Card>
 
       <Card style={styles.tipCard}>
         <Text style={text.h3}>🩹 Kata sulit ikut tercatat</Text>

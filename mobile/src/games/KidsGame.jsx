@@ -41,6 +41,15 @@ export const GAMES = [
     color: "#0ea5e9",
     base: 8,
     pass: score => score >= 6
+  },
+  {
+    id: "match",
+    emoji: "🧩",
+    name: "Cocokkan Kartu",
+    desc: "Pasangkan gambar dengan tulisannya",
+    color: "#22c55e",
+    base: 5,
+    pass: score => score > 0
   }
 ]
 

@@ -28,5 +28,13 @@ export const KID_SENTENCES = [
   phrase("sen-juice", "🧃", "Aku ingin minum jus.", "I want to drink juice", "أُرِيدُ أَنْ أَشْرَبَ الْعَصِير", "Urīdu an ashraba al-ʿaṣīr"),
   phrase("sen-beach", "🏖️", "Kami pergi ke pantai.", "We go to the beach", "نَذْهَبُ إِلَى الشَّاطِئ", "Nadhhabu ilā ash-shāṭiʾ"),
   phrase("sen-pencil", "✏️", "Ini pensil biru.", "This is a blue pencil", "هَذَا قَلَمٌ أَزْرَق", "Hādhā qalamun azraq"),
-  phrase("sen-happy", "😊", "Aku senang hari ini.", "I am happy today", "أَنَا سَعِيدٌ الْيَوْم", "Anā saʿīdun al-yawm")
+  phrase("sen-happy", "😊", "Aku senang hari ini.", "I am happy today", "أَنَا سَعِيدٌ الْيَوْم", "Anā saʿīdun al-yawm"),
+  phrase("sen-bicycle", "🚲", "Aku naik sepeda.", "I ride a bicycle", "أَرْكَبُ الدَّرَّاجَة", "Arkabu ad-darrāja"),
+  phrase("sen-fish-sea", "🐬", "Ikan berenang di laut.", "Fish swim in the sea", "السَّمَكُ يَسْبَحُ فِي الْبَحْر", "As-samaku yasbaḥu fī al-baḥr"),
+  phrase("sen-library", "📚", "Kami membaca buku di perpustakaan.", "We read books in the library", "نَقْرَأُ الْكُتُبَ فِي الْمَكْتَبَة", "Naqraʾu al-kutuba fī al-maktaba"),
+  phrase("sen-dinosaur", "🦕", "Dinosaurus itu sangat besar.", "The dinosaur is very big", "الدِّينَاصُورُ كَبِيرٌ جِدًّا", "Ad-dīnāṣūru kabīrun jiddan"),
+  phrase("sen-wash-face", "🧼", "Aku mencuci muka.", "I wash my face", "أَغْسِلُ وَجْهِي", "Aghsilu wajhī"),
+  phrase("sen-help-grandma", "👵", "Aku membantu nenek.", "I help my grandmother", "أُسَاعِدُ جَدَّتِي", "Usāʿidu jaddatī"),
+  phrase("sen-candy", "🍭", "Adik suka permen.", "My little brother likes candy", "أَخِي الصَّغِيرُ يُحِبُّ الْحَلْوَى", "Akhī aṣ-ṣaghīru yuḥibbu al-ḥalwā"),
+  phrase("sen-bridge", "🌉", "Jembatan itu panjang.", "The bridge is long", "الْجِسْرُ طَوِيل", "Al-jisru ṭawīl")
 ]

@@ -36,7 +36,8 @@ const BEST_LABEL = {
   guess: "Tebak Kata",
   listen: "Dengar & Pilih",
   sentence: "Susun Kalimat",
-  letter: "Huruf Awal"
+  letter: "Huruf Awal",
+  match: "Cocokkan Kartu"
 }
 
 export default function ProgressTab() {

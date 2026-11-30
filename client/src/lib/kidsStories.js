@@ -273,6 +273,72 @@ export const KID_STORIES = [
       { q: "Siapa yang membawa ke dokter gigi?", options: ["Ibu", "Ayah", "Kakak"], answer: 0 },
       { q: "Bagaimana perasaan anak itu?", options: ["Berani", "Takut", "Sedih"], answer: 0 }
     ]
+  },
+  {
+    id: "sepeda",
+    title: "Sepeda Baru",
+    titleEn: "A New Bicycle",
+    titleAr: "الدراجة الجديدة",
+    emoji: "🚲",
+    cover: ["🚲", "🎁", "🎉"],
+    color: "#39c98c",
+    level: "Mudah",
+    sentences: [
+      sentence("🎁", "Ayah memberiku sepeda baru.", "Father gives me a new bicycle.", "أَعْطَانِي أَبِي دَرَّاجَةً جَدِيدَة.", "Aʿṭānī abī darrājatan jadīda"),
+      sentence("🚲", "Sepedanya berwarna merah.", "The bicycle is red.", "الدَّرَّاجَةُ لَوْنُهَا أَحْمَر.", "Ad-darrājatu lawnuhā aḥmar"),
+      sentence("🚴", "Aku belajar mengayuh.", "I learn to pedal.", "أَتَعَلَّمُ الْقِيَادَة.", "Ataʿallamu al-qiāda"),
+      sentence("😅", "Aku hampir jatuh.", "I almost fall.", "كِدْتُ أَسْقُط.", "Kidtu asquṭ"),
+      sentence("🤝", "Ibu memegang sepedaku.", "Mother holds my bicycle.", "أَمْسَكَتْ أُمِّي بِالدَّرَّاجَة.", "Amsakat ummī bid-darrāja"),
+      sentence("🎉", "Sekarang aku bisa bersepeda!", "Now I can ride a bicycle!", "الْآنَ أَسْتَطِيعُ رُكُوبَ الدَّرَّاجَة.", "Al-āna astaṭīʿu rukūba ad-darrāja")
+    ],
+    questions: [
+      { q: "Siapa yang memberi sepeda?", options: ["Ayah", "Ibu", "Kakak"], answer: 0 },
+      { q: "Apa warna sepedanya?", options: ["Merah", "Biru", "Hijau"], answer: 0 }
+    ]
+  },
+  {
+    id: "perpustakaan",
+    title: "Ke Perpustakaan",
+    titleEn: "To the Library",
+    titleAr: "إلى المكتبة",
+    emoji: "📚",
+    cover: ["📚", "🐘", "🏫"],
+    color: "#a06bff",
+    level: "Sedang",
+    sentences: [
+      sentence("🏫", "Hari ini kelasku pergi ke perpustakaan.", "Today my class goes to the library.", "الْيَوْمَ ذَهَبَ صَفِّي إِلَى الْمَكْتَبَة.", "Al-yawma dhahaba ṣaffī ilā al-maktaba"),
+      sentence("📚", "Banyak buku ada di rak.", "Many books are on the shelf.", "هُنَاكَ كُتُبٌ كَثِيرَةٌ عَلَى الرَّفّ.", "Hunāka kutubun kathīratun ʿalā ar-raff"),
+      sentence("🐘", "Aku memilih buku tentang gajah.", "I choose a book about elephants.", "اِخْتَرْتُ كِتَابًا عَنِ الْفِيل.", "Ikhtartu kitāban ʿan al-fīl"),
+      sentence("🤫", "Kami harus tenang di dalam.", "We must be quiet inside.", "يَجِبُ أَنْ نَكُونَ هَادِئِين.", "Yajibu an nakūna hādiʾīn"),
+      sentence("📖", "Aku membaca sepuluh halaman.", "I read ten pages.", "قَرَأْتُ عَشْرَ صَفَحَات.", "Qaraʾtu ʿashra ṣafaḥāt"),
+      sentence("😊", "Aku ingin kembali besok.", "I want to come back tomorrow.", "أُرِيدُ أَنْ أَعُودَ غَدًا.", "Urīdu an aʿūda ghadan")
+    ],
+    questions: [
+      { q: "Ke mana kelas pergi?", options: ["Perpustakaan", "Kantin", "Lapangan"], answer: 0 },
+      { q: "Buku tentang apa yang dipilih?", options: ["Gajah", "Singa", "Ikan"], answer: 0 }
+    ]
+  },
+  {
+    id: "dinosaurus",
+    title: "Dinosaurus Mainan",
+    titleEn: "Toy Dinosaurs",
+    titleAr: "ديناصورات اللعب",
+    emoji: "🦕",
+    cover: ["🦕", "🦖", "🧸"],
+    color: "#22c55e",
+    level: "Mudah",
+    sentences: [
+      sentence("🦕", "Aku punya dinosaurus mainan.", "I have a toy dinosaur.", "لَدَيَّ دِينَاصُورٌ لُعْبَة.", "Ladayya dīnāṣūrun luʿba"),
+      sentence("🟢", "Namanya Dino, warnanya hijau.", "His name is Dino, he is green.", "اِسْمُهُ دِينُو وَلَوْنُهُ أَخْضَر.", "Ismuhu Dīnū wa-lawnuhu akhḍar"),
+      sentence("🦖", "Ada juga T-Rex kecil.", "There is also a small T-Rex.", "هُنَاكَ أَيْضًا تِيرَانُوصُورُس صَغِير.", "Hunāka aydan tīrānūṣūrus ṣaghīr"),
+      sentence("🥁", "Mereka bertarung di atas meja.", "They fight on the table.", "يَتَقَاتَلَانِ عَلَى الطَّاوِلَة.", "Yataqātalāni ʿalā aṭ-ṭāwila"),
+      sentence("😴", "Setelah lelah, mereka tidur.", "After getting tired, they sleep.", "بَعْدَ التَّعَبِ يَنَامَان.", "Baʿda at-taʿab yanāmān"),
+      sentence("🧸", "Aku menyimpannya di kotak mainan.", "I keep them in the toy box.", "أَضَعُهُمَا فِي صُنْدُوقِ اللُّعَب.", "Aḍaʿuhumā fī ṣundūqi al-luʿab")
+    ],
+    questions: [
+      { q: "Siapa nama dinosaurus hijau?", options: ["Dino", "Rex", "Milo"], answer: 0 },
+      { q: "Di mana mainan itu disimpan?", options: ["Kotak mainan", "Meja", "Kasur"], answer: 0 }
+    ]
   }
 ]
 

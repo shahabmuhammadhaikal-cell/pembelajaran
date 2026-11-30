@@ -706,6 +706,89 @@ export const KID_TOPICS = [
       item("as-galaxy", "🌌", "Galaxy", "مَجَرَّة", "Majarra", "Galaksi"),
       item("as-comet", "☄️", "Comet", "مُذَنَّب", "Mudhannab", "Komet")
     ]
+  },
+  {
+    id: "dinosaurs",
+    label: "Dinosaurus",
+    emoji: "🦕",
+    color: "#34d399",
+    blurb: "Raksasa purba yang seru",
+    items: [
+      item("dino-dinosaur", "🦕", "Dinosaur", "دِينَاصُور", "Dīnāṣūr", "Dinosaurus"),
+      item("dino-trex", "🦖", "T-Rex", "تِيرَانُوصُورُس", "Tīrānūṣūrus", "T-Rex"),
+      item("dino-fossil", "🦴", "Fossil", "حَفْرِيَّة", "Ḥafriyya", "Fosil"),
+      item("dino-volcano", "🌋", "Volcano", "بُرْكَان", "Burkān", "Gunung berapi"),
+      item("dino-rock", "🪨", "Rock", "صَخْرَة", "Ṣakhra", "Batu"),
+      item("dino-leaf", "🍃", "Leaf", "وَرَقَة", "Waraqa", "Daun"),
+      item("dino-footprint", "👣", "Footprint", "أَثَر الْقَدَم", "Athar al-qadam", "Jejak kaki"),
+      item("dino-crocodile", "🐊", "Crocodile", "تِمْسَاح", "Timsāḥ", "Buaya"),
+      item("dino-lizard", "🦎", "Lizard", "سَحْلِيَّة", "Saḥliyya", "Kadal"),
+      item("dino-hatch", "🐣", "Hatch", "فَقْس", "Faqs", "Menetas"),
+      item("dino-jungle", "🌴", "Jungle", "غَابَة", "Ghāba", "Hutan")
+    ]
+  },
+  {
+    id: "sea",
+    label: "Hewan Laut",
+    emoji: "🌊",
+    color: "#0ea5e9",
+    blurb: "Sahabat di dalam air",
+    items: [
+      item("sea-dolphin", "🐬", "Dolphin", "دُولْفِين", "Dūlfīn", "Lumba-lumba"),
+      item("sea-whale", "🐋", "Whale", "حُوت", "Ḥūt", "Paus"),
+      item("sea-octopus", "🐙", "Octopus", "أُخْطُبُوط", "Ukhtubūṭ", "Gurita"),
+      item("sea-crab", "🦀", "Crab", "سَرَطَان", "Saraṭān", "Kepiting"),
+      item("sea-shark", "🦈", "Shark", "قِرْش", "Qirsh", "Hiu"),
+      item("sea-shrimp", "🦐", "Shrimp", "رُوبْيَان", "Rūbyān", "Udang"),
+      item("sea-seal", "🦭", "Seal", "فُقْمَة", "Fuqma", "Anjing laut"),
+      item("sea-jellyfish", "🪼", "Jellyfish", "قِنْدِيل الْبَحْر", "Qindīl al-baḥr", "Ubur-ubur"),
+      item("sea-squid", "🦑", "Squid", "حَبَّار", "Ḥabbār", "Cumi-cumi"),
+      item("sea-shell", "🐚", "Shell", "صَدَفَة", "Ṣadafa", "Kerang"),
+      item("sea-coral", "🪸", "Coral", "مَرْجَان", "Marjān", "Karang laut"),
+      item("sea-clownfish", "🐠", "Clownfish", "سَمَكَة الْمُهَرِّج", "Samakat al-muharrij", "Ikan badut")
+    ]
+  },
+  {
+    id: "places",
+    label: "Tempat",
+    emoji: "🏙️",
+    color: "#8b5cf6",
+    blurb: "Tempat yang sering dikunjungi",
+    items: [
+      item("pl-hospital", "🏥", "Hospital", "مُسْتَشْفَى", "Mustashfā", "Rumah sakit"),
+      item("pl-mosque", "🕌", "Mosque", "مَسْجِد", "Masjid", "Masjid"),
+      item("pl-playground", "🛝", "Playground", "مَلْعَب", "Malʿab", "Taman bermain"),
+      item("pl-beach", "🏖️", "Beach", "شَاطِئ", "Shāṭiʾ", "Pantai"),
+      item("pl-shop", "🏪", "Shop", "مَتْجَر", "Matjar", "Toko"),
+      item("pl-bridge", "🌉", "Bridge", "جِسْر", "Jisr", "Jembatan"),
+      item("pl-tower", "🗼", "Tower", "بُرْج", "Burj", "Menara"),
+      item("pl-castle", "🏰", "Castle", "قَلْعَة", "Qalʿa", "Istana"),
+      item("pl-tent", "⛺", "Tent", "خَيْمَة", "Khayma", "Tenda"),
+      item("pl-factory", "🏭", "Factory", "مَصْنَع", "Maṣnaʿ", "Pabrik"),
+      item("pl-station", "🚉", "Station", "مَحَطَّة", "Maḥaṭṭa", "Stasiun"),
+      item("pl-museum", "🏛️", "Museum", "مَتْحَف", "Matḥaf", "Museum")
+    ]
+  },
+  {
+    id: "sweets",
+    label: "Makanan Manis",
+    emoji: "🍭",
+    color: "#ec4899",
+    blurb: "Camilan manis favorit",
+    items: [
+      item("sw-lollipop", "🍭", "Lollipop", "مَصَّاصَة", "Maṣṣāṣa", "Permen lolipop"),
+      item("sw-donut", "🍩", "Donut", "دُونَات", "Dūnāt", "Donat"),
+      item("sw-cookie", "🍪", "Cookie", "بَسْكُوت", "Baskūt", "Biskuit"),
+      item("sw-cupcake", "🧁", "Cupcake", "كَعْكَة صَغِيرَة", "Kaʿka ṣaghīra", "Kue mangkuk"),
+      item("sw-chocolate", "🍫", "Chocolate", "شُوكُولَاتَة", "Shūkūlāta", "Cokelat"),
+      item("sw-pudding", "🍮", "Pudding", "بُودِينغ", "Būdīng", "Puding"),
+      item("sw-pancake", "🥞", "Pancake", "فَطِيرَة", "Faṭīra", "Panekuk"),
+      item("sw-popcorn", "🍿", "Popcorn", "فُشَار", "Fushār", "Berondong jagung"),
+      item("sw-pie", "🥧", "Pie", "تَارْت", "Tārt", "Pai"),
+      item("sw-waffle", "🧇", "Waffle", "وَافِل", "Wāfil", "Wafel"),
+      item("sw-candy", "🍬", "Candy", "حَلْوَى", "Ḥalwā", "Permen"),
+      item("sw-pretzel", "🥨", "Pretzel", "بُرِيتْزِل", "Brītzil", "Pretzel")
+    ]
   }
 ]
 
@@ -714,10 +797,10 @@ export const TOPIC_MAP = Object.fromEntries(KID_TOPICS.map(topic => [topic.id, t
 /** Pengelompokan topik di beranda supaya daftar topik tidak menumpuk panjang. */
 export const KID_TOPIC_GROUPS = [
   { id: "dasar", emoji: "🔤", title: "Dasar & Huruf", ids: ["alphabet", "hijaiyah", "numbers", "colors", "shapes", "greetings"] },
-  { id: "makhluk", emoji: "🐾", title: "Hewan, Alam & Angkasa", ids: ["animals", "insects", "nature", "weather", "fruits", "space"] },
-  { id: "makanan", emoji: "🍽️", title: "Makanan & Dapur", ids: ["food", "vegetables", "drinks", "kitchen"] },
+  { id: "makhluk", emoji: "🐾", title: "Hewan, Alam & Angkasa", ids: ["animals", "dinosaurs", "sea", "insects", "nature", "weather", "fruits", "space"] },
+  { id: "makanan", emoji: "🍽️", title: "Makanan & Dapur", ids: ["food", "sweets", "vegetables", "drinks", "kitchen"] },
   { id: "rumah", emoji: "🏠", title: "Rumah & Tubuh", ids: ["home", "bathroom", "body", "clothes", "family", "feelings"] },
-  { id: "kegiatan", emoji: "🎒", title: "Sekolah, Waktu & Jalan", ids: ["school", "time", "transport", "toys"] },
+  { id: "kegiatan", emoji: "🎒", title: "Sekolah, Waktu & Jalan", ids: ["school", "time", "places", "transport", "toys"] },
   { id: "profesi", emoji: "⚽", title: "Kegiatan & Profesi", ids: ["verbs", "jobs", "sports", "music"] }
 ]
 
