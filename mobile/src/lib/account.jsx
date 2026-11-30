@@ -119,18 +119,72 @@ export function mergeKids(local, remote) {
 }
 
 /** Dokumen `kids` server bisa berbentuk {active, profiles} atau profil tunggal. */
-export function kidsProfileOf(payload) {
+export const kidsProfileOf = kidsDocOf
+export function kidsDocOf(payload) {
   const kids = payload && payload.account && payload.account.kids
   if (!kids || typeof kids !== "object") return null
   if (kids.profiles && typeof kids.profiles === "object") {
-    const active = kids.profiles[kids.active] || kids.profiles[Object.keys(kids.profiles)[0]]
-    return active && typeof active === "object" ? active : null
+    const ids = Object.keys(kids.profiles)
+    if (!ids.length) return null
+    return {
+      active: kids.profiles[kids.active] ? kids.active : ids[0],
+      profiles: kids.profiles
+    }
   }
-  return kids
+  // Versi lama: satu profil tunggal → dibungkus jadi p1.
+  return { active: "p1", profiles: { p1: { ...kids, id: "p1" } } }
+}
+
+/**
+ * Gabungkan dua dokumen progres multi-anak. Setiap profil digabungkan dengan
+ * aturan mergeKids; profil baru dari sisi mana pun dipertahankan. Reset yang
+ * lebih baru menimpa progres yang lebih lama.
+ */
+export function mergeDoc(local, remote) {
+  if (!remote || typeof remote !== "object" || !remote.profiles) return local
+  const num = value => (Number.isFinite(Number(value)) ? Number(value) : 0)
+  const profiles = {}
+  const localDoc = local && typeof local === "object" ? local : {}
+  for (const [id, profile] of Object.entries(localDoc.profiles || {})) {
+    if (profile && typeof profile === "object") profiles[id] = { ...profile }
+  }
+  for (const [id, remoteProfile] of Object.entries(remote.profiles)) {
+    if (!remoteProfile || typeof remoteProfile !== "object") continue
+    const localProfile = profiles[id]
+    if (localProfile && (Number(remoteProfile.resetAt) || 0) > (Number(localProfile.resetAt) || 0)) {
+      profiles[id] = { ...remoteProfile, id }
+    } else if (localProfile) {
+      profiles[id] = {
+        ...mergeKids(localProfile, remoteProfile),
+        id,
+        name: localProfile.name || remoteProfile.name || "Anak",
+        avatar: localProfile.avatar || remoteProfile.avatar || "🐣",
+        createdAt: Math.min(
+          Number(localProfile.createdAt) || Date.now(),
+          Number(remoteProfile.createdAt) || Date.now()
+        ),
+        resetAt: Math.max(
+          Number(localProfile.resetAt) || 0,
+          Number(remoteProfile.resetAt) || 0
+        )
+      }
+    } else {
+      profiles[id] = { ...remoteProfile, id }
+    }
+  }
+  const ids = Object.keys(profiles)
+  if (!ids.length) return local
+  const active =
+    remote.active && profiles[remote.active]
+      ? remote.active
+      : localDoc.active && profiles[localDoc.active]
+        ? localDoc.active
+        : ids[0]
+  return { active, profiles }
 }
 
 export function AccountProvider({ children }) {
-  const { kids, actions } = useKids()
+  const { doc, actions } = useKids()
   const [session, setSession] = useState(null)
   const [ready, setReady] = useState(false)
   const [hydrated, setHydrated] = useState(false)
@@ -139,8 +193,8 @@ export function AccountProvider({ children }) {
   const [status, setStatus] = useState("idle") // idle | syncing | synced | offline
   const [lastSync, setLastSync] = useState(0)
 
-  const kidsRef = useRef(kids)
-  kidsRef.current = kids
+  const docRef = useRef(doc)
+  docRef.current = doc
   const timer = useRef(null)
   const pushing = useRef(false)
 
@@ -166,8 +220,8 @@ export function AccountProvider({ children }) {
       try {
         const token = await idTokenFor(activeSession)
         const data = await fetchAccount(token)
-        const remote = kidsProfileOf(data)
-        if (remote) actions.replace(mergeKids(kidsRef.current, remote))
+        const remote = kidsDocOf(data)
+        if (remote) actions.replace(mergeDoc(docRef.current, remote))
         setStatus("synced")
         setLastSync(Date.now())
         setHydrated(true)
@@ -209,7 +263,7 @@ export function AccountProvider({ children }) {
     setStatus("syncing")
     try {
       const token = await idTokenFor(activeSession)
-      await saveAccountKids(token, kidsRef.current)
+      await saveAccountKids(token, docRef.current)
       setStatus("synced")
       setLastSync(Date.now())
       setError("")
@@ -229,7 +283,7 @@ export function AccountProvider({ children }) {
     return () => {
       if (timer.current) clearTimeout(timer.current)
     }
-  }, [kids, session, hydrated, push])
+  }, [doc, session, hydrated, push])
 
   const login = useCallback(
     async (email, password) => {

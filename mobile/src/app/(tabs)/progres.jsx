@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native"
 import { useRouter } from "expo-router"
 import { Button, Card, Chip, ProgressBar, Screen, SectionTitle } from "../../components/ui"
@@ -11,6 +11,8 @@ import {
 } from "../../lib/data"
 import { useKids } from "../../lib/progress"
 import { useAccount } from "../../lib/account"
+import { loadParentPin } from "../../lib/parentLock"
+import PinModal from "../../components/PinModal"
 import { colors, radius, text } from "../../lib/theme"
 
 const LANGUAGES = [
@@ -42,8 +44,40 @@ const BEST_LABEL = {
 
 export default function ProgressTab() {
   const router = useRouter()
-  const { kids, actions } = useKids()
+  const { kids, actions, profiles, activeId } = useKids()
   const { session, status, lastSync } = useAccount()
+  const [parentPin, setParentPin] = useState(null)
+  const [pinModalOpen, setPinModalOpen] = useState(false)
+  const [pendingReset, setPendingReset] = useState(false)
+
+  useEffect(() => {
+    loadParentPin().then(setParentPin).catch(() => {})
+  }, [])
+
+  const confirmReset = () => {
+    if (parentPin) {
+      setPendingReset(true)
+      setPinModalOpen(true)
+      return
+    }
+    Alert.alert("Ulangi progres?", "Semua bintang, topik, stiker, dan kata sulit akan dihapus.", [
+      { text: "Batal", style: "cancel" },
+      { text: "Ya, hapus", style: "destructive", onPress: () => actions.reset() }
+    ])
+  }
+
+  const handlePinSubmit = async entered => {
+    if (entered !== parentPin) return false
+    setPinModalOpen(false)
+    if (pendingReset) {
+      setPendingReset(false)
+      Alert.alert("Ulangi progres?", "Semua bintang, topik, stiker, dan kata sulit akan dihapus.", [
+        { text: "Batal", style: "cancel" },
+        { text: "Ya, hapus", style: "destructive", onPress: () => actions.reset() }
+      ])
+    }
+    return true
+  }
   const level = levelProgress(kids.stars)
   const mastered = useMemo(
     () => TOPICS.reduce((sum, topic) => sum + topic.items.filter(item => kids.learned[item.key]).length, 0),
@@ -62,16 +96,20 @@ export default function ProgressTab() {
     [kids.learned]
   )
 
-  const confirmReset = () => {
-    Alert.alert("Ulangi progres?", "Semua bintang, topik, stiker, dan kata sulit akan dihapus.", [
-      { text: "Batal", style: "cancel" },
-      { text: "Ya, hapus", style: "destructive", onPress: () => actions.reset() }
-    ])
-  }
-
   return (
     <Screen edges={["top"]}>
       <SectionTitle emoji="📊" title="Laporan belajar" subtitle="ringkasan untuk orang tua" />
+
+      <Card style={styles.profileCard}>
+        <View style={styles.flex}>
+          <Text style={text.h3}>
+            {profiles.find(p => p.id === activeId)?.avatar || "🐣"}{" "}
+            {profiles.find(p => p.id === activeId)?.name || "Anak"}
+          </Text>
+          <Text style={text.muted}>Profil aktif · {profiles.length} anak terdaftar</Text>
+        </View>
+        <Button label="Kelola" size="sm" onPress={() => router.push("/profil")} />
+      </Card>
 
       <Card style={styles.accountCard}>
         <View style={styles.flex}>
@@ -224,6 +262,17 @@ export default function ProgressTab() {
         Progres tersimpan otomatis di perangkat. Menyambungkan akun membuat progres juga tersimpan di
         Firestore. Tidak ada iklan.
       </Text>
+
+      <PinModal
+        visible={pinModalOpen}
+        title="PIN orang tua"
+        subtitle="Masukkan PIN untuk mengulangi progres."
+        onCancel={() => {
+          setPinModalOpen(false)
+          setPendingReset(false)
+        }}
+        onSubmit={handlePinSubmit}
+      />
     </Screen>
   )
 }
@@ -231,6 +280,7 @@ export default function ProgressTab() {
 const styles = StyleSheet.create({
   levelCard: { flexDirection: "row", alignItems: "center", gap: 12 },
   accountCard: { flexDirection: "row", alignItems: "center", gap: 10 },
+  profileCard: { flexDirection: "row", alignItems: "center", gap: 10 },
   levelAvatar: { fontSize: 34 },
   flex: { flex: 1, gap: 6 },
   stars: { fontWeight: "800", color: colors.ink },

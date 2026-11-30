@@ -22,7 +22,8 @@ const FILTERS = [
 
 export default function HomeScreen() {
   const router = useRouter()
-  const { kids } = useKids()
+  const { kids, profiles, activeId } = useKids()
+  const activeProfile = profiles.find(p => p.id === activeId) || profiles[0]
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState("all")
 
@@ -67,6 +68,18 @@ export default function HomeScreen() {
 
   return (
     <Screen edges={["top"]}>
+      <View style={styles.profileRow}>
+        <Pressable
+          onPress={() => router.push("/profil")}
+          accessibilityRole="button"
+          accessibilityLabel={`Profil ${activeProfile?.name || "Anak"}`}
+          style={styles.profileChip}
+        >
+          <Text style={styles.profileChipText}>
+            {activeProfile?.avatar || "🐣"} {activeProfile?.name || "Anak"} · Ganti
+          </Text>
+        </Pressable>
+      </View>
       <View style={styles.hero}>
         <Text style={styles.mascot}>🦉</Text>
         <View style={styles.heroCopy}>
@@ -239,6 +252,16 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  profileRow: { flexDirection: "row", justifyContent: "flex-end" },
+  profileChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    backgroundColor: "#fff",
+    borderWidth: 2,
+    borderColor: colors.line
+  },
+  profileChipText: { fontSize: 12, fontWeight: "800", color: colors.ink },
   hero: { flexDirection: "row", gap: 12, alignItems: "center" },
   mascot: { fontSize: 56 },
   heroCopy: { flex: 1, gap: 4 },

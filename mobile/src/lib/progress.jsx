@@ -1,9 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import { STICKERS } from "./data"
 
-const STORAGE_KEY = "pembelajar-mobile-v1"
+const STORAGE_KEY = "pembelajar-mobile-v2"
+const LEGACY_KEY = "pembelajar-mobile-v1"
 export const MISTAKE_LIMIT = 80
+/** Server juga membatasi jumlah profil; angka ini harus sama dengan MAX_PROFILES di backend. */
+export const MAX_PROFILES = 6
+export const PROFILE_AVATARS = ["🐣", "🦉", "🐧", "🦄", "🐬", "🦖", "🐼", "🐯", "🚀", "🌸", "⚽", "🧸"]
 
 export const DEFAULT_KIDS = {
   stars: 0,
@@ -19,7 +23,7 @@ export const DEFAULT_KIDS = {
 
 const KidsContext = createContext(null)
 
-/** Buka stiker bertanda "Kumpulkan N bintang" sesuai jumlah bintang. */
+/** Buka stiker bertanda "Kumpulkan N bintang" sesuai jumlah bintang profil. */
 function applyStarStickers(state) {
   const unlocked = { ...state.stickers }
   let changed = false
@@ -34,41 +38,79 @@ function applyStarStickers(state) {
   return changed ? { ...state, stickers: unlocked } : state
 }
 
-function withDefaults(value) {
+/** Satu profil anak: data progres + nama dan avatar. */
+export function makeProfile(id, name = "Anak", avatar = "🐣", extra = {}) {
+  return {
+    ...DEFAULT_KIDS,
+    ...extra,
+    id,
+    name,
+    avatar,
+    createdAt: Number(extra.createdAt) || Date.now(),
+    resetAt: Number(extra.resetAt) || 0,
+    learned: { ...(extra.learned || {}) },
+    topicsDone: { ...(extra.topicsDone || {}) },
+    stickers: { ...(extra.stickers || {}) },
+    stories: { ...(extra.stories || {}) },
+    mistakes: { ...(extra.mistakes || {}) },
+    best: { ...DEFAULT_KIDS.best, ...(extra.best || {}) },
+    settings: { ...DEFAULT_KIDS.settings, ...(extra.settings || {}) }
+  }
+}
+
+function makeDefaultDoc() {
+  return { active: "p1", profiles: { p1: makeProfile("p1") } }
+}
+
+/** Rapikan dokumen progres agar selalu punya profil aktif yang valid. */
+export function normalizeDoc(value) {
   const source = value && typeof value === "object" ? value : {}
-        return applyStarStickers({
-        ...DEFAULT_KIDS,
-        ...source,
-        learned: { ...source.learned },
-        topicsDone: { ...source.topicsDone },
-        stickers: { ...source.stickers },
-        stories: { ...source.stories },
-        mistakes: { ...source.mistakes },
-        best: { ...DEFAULT_KIDS.best, ...source.best },
-        settings: { ...DEFAULT_KIDS.settings, ...source.settings }
-      })
+  const profiles = {}
+  const entries = Object.entries(source.profiles && typeof source.profiles === "object" ? source.profiles : {})
+  for (const [rawId, rawProfile] of entries) {
+    if (Object.keys(profiles).length >= MAX_PROFILES) break
+    const id = String(rawId).replace(/[^a-zA-Z0-9_-]+/g, "").slice(0, 40)
+    if (!id || !rawProfile || typeof rawProfile !== "object") continue
+    profiles[id] = makeProfile(id, String(rawProfile.name || "Anak").slice(0, 20), rawProfile.avatar || "🐣", rawProfile)
+  }
+  if (!Object.keys(profiles).length) return makeDefaultDoc()
+  const active = profiles[source.active] ? source.active : Object.keys(profiles)[0]
+  return { active, profiles }
+}
+
+function newProfileId(profiles) {
+  let index = Object.keys(profiles).length + 1
+  while (profiles[`p${index}`]) index += 1
+  return `p${index}`
 }
 
 export function KidsProvider({ children }) {
-  const [kids, setKids] = useState(DEFAULT_KIDS)
+  const [docState, setDocState] = useState(makeDefaultDoc)
   const [ready, setReady] = useState(false)
+  const docRef = useRef(docState)
+  docRef.current = docState
 
+  // Muat progres tersimpan; data versi lama (satu anak) dipindah jadi profil pertama.
   useEffect(() => {
     let cancelled = false
-    AsyncStorage.getItem(STORAGE_KEY)
-      .then(raw => {
-        if (cancelled) return
+    const load = async () => {
+      try {
+        const raw = await AsyncStorage.getItem(STORAGE_KEY)
         if (raw) {
-          try {
-            setKids(withDefaults(JSON.parse(raw)))
-          } catch {
-            /* data rusak: mulai dari awal */
-          }
+          if (!cancelled) setDocState(normalizeDoc(JSON.parse(raw)))
+          return
         }
-      })
-      .finally(() => {
+        const legacy = await AsyncStorage.getItem(LEGACY_KEY)
+        if (legacy && !cancelled) {
+          setDocState(normalizeDoc({ active: "p1", profiles: { p1: { ...JSON.parse(legacy), name: "Anak" } } }))
+        }
+      } catch {
+        /* data rusak: mulai dari awal */
+      } finally {
         if (!cancelled) setReady(true)
-      })
+      }
+    }
+    load()
     return () => {
       cancelled = true
     }
@@ -76,100 +118,185 @@ export function KidsProvider({ children }) {
 
   useEffect(() => {
     if (!ready) return
-    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(kids)).catch(() => {})
-  }, [kids, ready])
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(docState)).catch(() => {})
+  }, [docState, ready])
 
-  const addStars = useCallback(amount => {
-    const value = Math.max(0, Math.round(Number(amount) || 0))
-    if (!value) return
-    setKids(previous => applyStarStickers({ ...previous, stars: previous.stars + value }))
-  }, [])
-
-  const markLearned = useCallback(key => {
-    if (!key) return
-    setKids(previous =>
-      previous.learned[key] ? previous : { ...previous, learned: { ...previous.learned, [key]: 1 } }
-    )
-  }, [])
-
-  const finishTopic = useCallback(topicId => {
-    if (!topicId) return
-    setKids(previous =>
-      previous.topicsDone[topicId]
-        ? previous
-        : { ...previous, topicsDone: { ...previous.topicsDone, [topicId]: Date.now() } }
-    )
-  }, [])
-
-  const unlockSticker = useCallback(id => {
-    if (!id) return
-    setKids(previous =>
-      previous.stickers[id]
-        ? previous
-        : { ...previous, stickers: { ...previous.stickers, [id]: Date.now() } }
-    )
-  }, [])
-
-  const recordBest = useCallback((gameId, score) => {
-    if (!gameId) return
-    setKids(previous => {
-      const current = previous.best[gameId] || 0
-      if (score <= current) return previous
-      return { ...previous, best: { ...previous.best, [gameId]: Math.round(score) } }
+  /** Ubah profil yang sedang aktif saja. */
+  const updateActive = useCallback(updater => {
+    setDocState(previous => {
+      const current = previous.profiles[previous.active]
+      if (!current) return previous
+      const next = typeof updater === "function" ? updater(current, previous) : updater
+      if (!next || next === current) return previous
+      return { ...previous, profiles: { ...previous.profiles, [previous.active]: next } }
     })
   }, [])
 
-  const recordMistake = useCallback((topicId, key) => {
-    if (!topicId || !key) return
-    const signature = `${topicId}:${key}`.slice(0, 80)
-    setKids(previous => {
-      const current = previous.mistakes[signature]
-      const next = {
-        ...previous.mistakes,
-        [signature]: { count: ((current && current.count) || 0) + 1, at: Date.now() }
-      }
-      const keys = Object.keys(next)
-      if (keys.length > MISTAKE_LIMIT) {
-        keys
-          .sort((a, b) => next[a].at - next[b].at)
-          .slice(0, keys.length - MISTAKE_LIMIT)
-          .forEach(old => delete next[old])
-      }
-      return { ...previous, mistakes: next }
-    })
-  }, [])
+  const addStars = useCallback(
+    amount => {
+      const value = Math.max(0, Math.round(Number(amount) || 0))
+      if (!value) return
+      updateActive(profile => applyStarStickers({ ...profile, stars: profile.stars + value }))
+    },
+    [updateActive]
+  )
 
-  const forgetMistake = useCallback(signature => {
-    if (!signature) return
-    setKids(previous => {
-      if (!previous.mistakes[signature]) return previous
-      const next = { ...previous.mistakes }
-      delete next[signature]
-      return { ...previous, mistakes: next }
-    })
-  }, [])
+  const markLearned = useCallback(
+    key => {
+      if (!key) return
+      updateActive(profile =>
+        profile.learned[key] ? profile : { ...profile, learned: { ...profile.learned, [key]: 1 } }
+      )
+    },
+    [updateActive]
+  )
 
-  const readStory = useCallback(storyId => {
-    if (!storyId) return
-    setKids(previous =>
-      previous.stories[storyId]
-        ? previous
-        : { ...previous, stories: { ...previous.stories, [storyId]: Date.now() } }
+  const finishTopic = useCallback(
+    topicId => {
+      if (!topicId) return
+      updateActive(profile =>
+        profile.topicsDone[topicId]
+          ? profile
+          : { ...profile, topicsDone: { ...profile.topicsDone, [topicId]: Date.now() } }
+      )
+    },
+    [updateActive]
+  )
+
+  const unlockSticker = useCallback(
+    id => {
+      if (!id) return
+      updateActive(profile =>
+        profile.stickers[id] ? profile : { ...profile, stickers: { ...profile.stickers, [id]: Date.now() } }
+      )
+    },
+    [updateActive]
+  )
+
+  const recordBest = useCallback(
+    (gameId, score) => {
+      if (!gameId) return
+      updateActive(profile => {
+        const current = profile.best[gameId] || 0
+        if (score <= current) return profile
+        return { ...profile, best: { ...profile.best, [gameId]: Math.round(score) } }
+      })
+    },
+    [updateActive]
+  )
+
+  const recordMistake = useCallback(
+    (topicId, key) => {
+      if (!topicId || !key) return
+      const signature = `${topicId}:${key}`.slice(0, 80)
+      updateActive(profile => {
+        const current = profile.mistakes[signature]
+        const next = {
+          ...profile.mistakes,
+          [signature]: { count: ((current && current.count) || 0) + 1, at: Date.now() }
+        }
+        const keys = Object.keys(next)
+        if (keys.length > MISTAKE_LIMIT) {
+          keys
+            .sort((a, b) => next[a].at - next[b].at)
+            .slice(0, keys.length - MISTAKE_LIMIT)
+            .forEach(old => delete next[old])
+        }
+        return { ...profile, mistakes: next }
+      })
+    },
+    [updateActive]
+  )
+
+  const forgetMistake = useCallback(
+    signature => {
+      if (!signature) return
+      updateActive(profile => {
+        if (!profile.mistakes[signature]) return profile
+        const next = { ...profile.mistakes }
+        delete next[signature]
+        return { ...profile, mistakes: next }
+      })
+    },
+    [updateActive]
+  )
+
+  const readStory = useCallback(
+    storyId => {
+      if (!storyId) return
+      updateActive(profile =>
+        profile.stories[storyId] ? profile : { ...profile, stories: { ...profile.stories, [storyId]: Date.now() } }
+      )
+    },
+    [updateActive]
+  )
+
+  const setSetting = useCallback(
+    (key, value) => updateActive(profile => ({ ...profile, settings: { ...profile.settings, [key]: value } })),
+    [updateActive]
+  )
+
+  const setLastTopic = useCallback(
+    topicId => updateActive(profile => ({ ...profile, lastTopic: topicId || "" })),
+    [updateActive]
+  )
+
+  /** Kosongkan progres profil aktif, tetapi nama dan avatarnya dipertahankan. */
+  const reset = useCallback(() => {
+    updateActive(profile =>
+      makeProfile(profile.id, profile.name, profile.avatar, { createdAt: profile.createdAt, resetAt: Date.now() })
     )
+  }, [updateActive])
+
+  /** Ganti seluruh dokumen progres, mis. hasil penggabungan dengan data akun. */
+  const replace = useCallback(value => setDocState(normalizeDoc(value)), [])
+
+  const switchProfile = useCallback(id => {
+    setDocState(previous => (previous.profiles[id] ? { ...previous, active: id } : previous))
   }, [])
 
-  const setSetting = useCallback((key, value) => {
-    setKids(previous => ({ ...previous, settings: { ...previous.settings, [key]: value } }))
+  const addProfile = useCallback(({ name, avatar } = {}) => {
+    const previous = docRef.current
+    const count = Object.keys(previous.profiles).length
+    if (count >= MAX_PROFILES) return null
+    const id = newProfileId(previous.profiles)
+    const profile = makeProfile(id, String(name || `Anak ${count + 1}`).slice(0, 20), avatar || "🐣")
+    setDocState({
+      active: id,
+      profiles: { ...previous.profiles, [id]: profile }
+    })
+    return id
   }, [])
 
-  const setLastTopic = useCallback(topicId => {
-    setKids(previous => ({ ...previous, lastTopic: topicId || "" }))
+  const renameProfile = useCallback((id, name) => {
+    const clean = String(name || "").trim().slice(0, 20)
+    if (!id || !clean) return
+    setDocState(previous => {
+      const profile = previous.profiles[id]
+      if (!profile || profile.name === clean) return previous
+      return { ...previous, profiles: { ...previous.profiles, [id]: { ...profile, name: clean } } }
+    })
   }, [])
 
-  const reset = useCallback(() => setKids(DEFAULT_KIDS), [])
+  const setAvatar = useCallback((id, avatar) => {
+    if (!id || !avatar) return
+    setDocState(previous => {
+      const profile = previous.profiles[id]
+      if (!profile || profile.avatar === avatar) return previous
+      return { ...previous, profiles: { ...previous.profiles, [id]: { ...profile, avatar } } }
+    })
+  }, [])
 
-  /** Ganti seluruh progres, mis. hasil penggabungan dengan data akun. */
-  const replace = useCallback(value => setKids(withDefaults(value)), [])
+  const deleteProfile = useCallback(id => {
+    const previous = docRef.current
+    const ids = Object.keys(previous.profiles)
+    if (!id || ids.length <= 1 || !previous.profiles[id]) return false
+    const profiles = { ...previous.profiles }
+    delete profiles[id]
+    const active = id === previous.active ? Object.keys(profiles)[0] : previous.active
+    setDocState({ active, profiles })
+    return true
+  }, [])
 
   const actions = useMemo(
     () => ({
@@ -202,7 +329,50 @@ export function KidsProvider({ children }) {
     ]
   )
 
-  const value = useMemo(() => ({ kids, ready, actions }), [kids, ready, actions])
+  const profiles = useMemo(
+    () =>
+      Object.values(docState.profiles)
+        .sort((a, b) => a.createdAt - b.createdAt)
+        .map(profile => ({
+          id: profile.id,
+          name: profile.name,
+          avatar: profile.avatar,
+          stars: profile.stars,
+          learned: Object.keys(profile.learned).length
+        })),
+    [docState.profiles]
+  )
+
+  const kids = docState.profiles[docState.active] || docState.profiles[Object.keys(docState.profiles)[0]]
+
+  const value = useMemo(
+    () => ({
+      kids,
+      doc: docState,
+      ready,
+      actions,
+      profiles,
+      activeId: docState.active,
+      maxProfiles: MAX_PROFILES,
+      addProfile,
+      switchProfile,
+      renameProfile,
+      setAvatar,
+      deleteProfile
+    }),
+    [
+      kids,
+      docState,
+      ready,
+      actions,
+      profiles,
+      addProfile,
+      switchProfile,
+      renameProfile,
+      setAvatar,
+      deleteProfile
+    ]
+  )
 
   return <KidsContext.Provider value={value}>{children}</KidsContext.Provider>
 }
