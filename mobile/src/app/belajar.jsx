@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router"
 import { Button, Card, ProgressBar, Screen } from "../components/ui"
 import { TOPICS, TOPIC_MAP, hardWordsFrom } from "../lib/data"
 import { useKids } from "../lib/progress"
+import { playSfx } from "../lib/sfx"
 import { speak, speakWord, stopSpeaking } from "../lib/speech"
 import { colors, radius, text } from "../lib/theme"
 
@@ -81,6 +82,7 @@ export default function LearnScreen() {
   const finish = useCallback(() => {
     if (!item) return
     stopSpeaking()
+    if (sound) playSfx("win")
     if (topic.id === "hard") {
       actions.addStars(2)
       setFinished(true)
@@ -91,7 +93,7 @@ export default function LearnScreen() {
     actions.unlockSticker(`topic-${topic.id}`)
     actions.addStars(firstTime ? 3 : 1)
     setFinished(true)
-  }, [actions, kids.topicsDone, topic.id, item])
+  }, [actions, kids.topicsDone, topic.id, item, sound])
 
   if (!item) {
     return (

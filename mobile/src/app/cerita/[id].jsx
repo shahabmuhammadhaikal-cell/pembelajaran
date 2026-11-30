@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router"
 import { Button, Card, ProgressBar, Screen } from "../../components/ui"
 import { STORIES, STORY_MAP, shuffle } from "../../lib/data"
 import { useKids } from "../../lib/progress"
+import { playSfx } from "../../lib/sfx"
 import { speak, stopSpeaking } from "../../lib/speech"
 import { colors, radius, text } from "../../lib/theme"
 
@@ -70,7 +71,10 @@ export default function StoryScreen() {
       if (option === current.correct) {
         setQuizSolved(true)
         setCorrect(value => value + 1)
-        if (sound) speak("Hebat!", "id")
+        if (sound) {
+          playSfx("correct")
+          speak("Hebat!", "id")
+        }
       } else {
         setQuizWrong(previous =>
           previous.includes(option) ? previous : [...previous, option]
@@ -87,6 +91,7 @@ export default function StoryScreen() {
       const stars = firstTime ? 4 : 1
       actions.addStars(stars)
       if (firstTime) actions.unlockSticker(`story-${story.id}`)
+      if (sound) playSfx("win")
       setEarned(stars)
       setFinished(true)
       return
@@ -94,7 +99,7 @@ export default function StoryScreen() {
     setQuizIndex(value => value + 1)
     setQuizSolved(false)
     setQuizWrong([])
-  }, [quizIndex, questions.length, kids.stories, story.id, actions])
+  }, [quizIndex, questions.length, kids.stories, story.id, actions, sound])
 
   if (finished) {
     return (
