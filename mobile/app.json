@@ -13,7 +13,7 @@
     "android": {
       "package": "com.haikalshahab.pembelajar",
       "adaptiveIcon": {
-        "backgroundColor": "#FFF7E8",
+        "backgroundColor": "#F6F3E2",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png"
       }
@@ -31,7 +31,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 300,
           "resizeMode": "contain",
-          "backgroundColor": "#FFF7E8"
+          "backgroundColor": "#F6F3E2"
         }
       ]
     ],
