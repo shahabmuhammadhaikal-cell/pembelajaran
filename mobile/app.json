@@ -13,10 +13,9 @@
     "android": {
       "package": "com.haikalshahab.pembelajar",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#FFF7E8",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundImage": "./assets/android-icon-background.png"
       }
     },
     "web": {
@@ -25,7 +24,16 @@
     "plugins": [
       "expo-router",
       "expo-web-browser",
-      "expo-audio"
+      "expo-audio",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 300,
+          "resizeMode": "contain",
+          "backgroundColor": "#FFF7E8"
+        }
+      ]
     ],
     "scheme": "pembelajar",
     "description": "Belajar bahasa Inggris dan Arab sambil bermain untuk anak."
