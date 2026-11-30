@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Pressable, StyleSheet, Text, View } from "react-native"
+import { Animated, Pressable, StyleSheet, Text, View } from "react-native"
 import { Button, Card, Chip, ProgressBar } from "../components/ui"
 import { PLAY_ITEMS, SENTENCES, roundsFor, shuffle } from "../lib/data"
+import { playSfx } from "../lib/sfx"
 import { speak, speakWord, stopSpeaking } from "../lib/speech"
 import { colors, radius, text } from "../lib/theme"
 
@@ -131,6 +132,18 @@ export default function KidsGame({ mode, settings, onExit, onFinish, onMistake }
   const [shake, setShake] = useState(false)
   const [done, setDone] = useState(false)
   const finishedRef = useRef(false)
+  const pop = useRef(new Animated.Value(1)).current
+
+  /** Animasi kecil saat jawaban benar: umpan balik memantul. */
+  const celebrate = useCallback(() => {
+    pop.setValue(0.82)
+    Animated.spring(pop, {
+      toValue: 1,
+      friction: 4,
+      tension: 150,
+      useNativeDriver: true
+    }).start()
+  }, [pop])
 
   const rounds = useMemo(() => buildRounds(mode, total, lang), [mode, total, lang, seed])
   const current = rounds[round]
@@ -149,8 +162,9 @@ export default function KidsGame({ mode, settings, onExit, onFinish, onMistake }
   useEffect(() => {
     if (!done || finishedRef.current) return
     finishedRef.current = true
+    if (sound) playSfx("win")
     onFinish({ gameId: mode, score, total: rounds.length })
-  }, [done, score, rounds.length, mode, onFinish])
+  }, [done, score, rounds.length, mode, onFinish, sound])
 
   const restart = useCallback(() => {
     finishedRef.current = false
@@ -190,7 +204,9 @@ export default function KidsGame({ mode, settings, onExit, onFinish, onMistake }
       if (mode === "letter" ? option === current.letter : option.isTarget) {
         setSolved(true)
         if (!wrong.length) setScore(value => value + 1)
+        celebrate()
         if (sound) {
+          playSfx("correct")
           if (mode === "letter") speak(current.letter, "en")
           else speakWord(current.target, lang, { slow })
         }
@@ -199,7 +215,7 @@ export default function KidsGame({ mode, settings, onExit, onFinish, onMistake }
       setWrong(previous => [...previous, mode === "letter" ? option : option.uid])
       if (!wrong.length) markWrong()
     },
-    [solved, current, mode, wrong.length, sound, lang, slow, markWrong]
+    [solved, current, mode, wrong.length, sound, lang, slow, markWrong, celebrate]
   )
 
   const pickToken = useCallback(
@@ -212,7 +228,11 @@ export default function KidsGame({ mode, settings, onExit, onFinish, onMistake }
       if (sentence === current.answer) {
         setSolved(true)
         setScore(value => value + 1)
-        if (sound) speak(current.item.en, "en", { slow })
+        celebrate()
+        if (sound) {
+          playSfx("correct")
+          speak(current.item.en, "en", { slow })
+        }
       } else {
         setShake(true)
         if (!wrong.length) markWrong()
@@ -223,7 +243,7 @@ export default function KidsGame({ mode, settings, onExit, onFinish, onMistake }
         }, 700)
       }
     },
-    [solved, current, picked, wrong.length, sound, slow, markWrong]
+    [solved, current, picked, wrong.length, sound, slow, markWrong, celebrate]
   )
 
   if (!current) {
@@ -448,7 +468,7 @@ export default function KidsGame({ mode, settings, onExit, onFinish, onMistake }
         </Card>
       ) : null}
 
-      <View style={styles.feedback}>
+      <Animated.View style={[styles.feedback, solved && styles.feedbackWin, { transform: [{ scale: pop }] }]}>
         {solved ? (
           <>
             <Text style={styles.feedbackGood}>
@@ -465,9 +485,9 @@ export default function KidsGame({ mode, settings, onExit, onFinish, onMistake }
             {wrong.length ? "Belum tepat, coba lagi ya 🙂" : "Pilih jawaban yang benar."}
           </Text>
         )}
-      </View>
+      </Animated.View>
 
-      <Text style={styles.score}>⭐ {score}</Text>
+      <Animated.Text style={[styles.score, { transform: [{ scale: pop }] }]}>⭐ {score}</Animated.Text>
     </View>
   )
 }
@@ -589,6 +609,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: "#fff"
   },
+  feedbackWin: { backgroundColor: colors.softGreen, borderWidth: 2, borderColor: "#8fe6bb" },
   feedbackGood: { flex: 1, fontSize: 14, fontWeight: "800", color: "#0f8a5f" },
   score: { position: "absolute", right: 16, bottom: 12, fontSize: 12, fontWeight: "800", color: colors.muted },
   resultCard: { gap: 10, alignItems: "center", marginTop: 30 },

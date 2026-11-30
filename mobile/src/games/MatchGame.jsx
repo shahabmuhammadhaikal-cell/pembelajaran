@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Pressable, StyleSheet, Text, View } from "react-native"
+import { Animated, Pressable, StyleSheet, Text, View } from "react-native"
 import { Button, Card, ProgressBar } from "../components/ui"
 import { PLAY_ITEMS, shuffle } from "../lib/data"
+import { playSfx } from "../lib/sfx"
 import { speakWord, stopSpeaking } from "../lib/speech"
 import { colors, radius, text } from "../lib/theme"
 
@@ -40,6 +41,34 @@ export default function MatchGame({ settings = {}, onExit, onFinish, onMistake }
   const [done, setDone] = useState(false)
   const finishedRef = useRef(false)
   const timerRef = useRef(null)
+  const scalesRef = useRef({})
+  const shake = useRef(new Animated.Value(0)).current
+
+  /** Nilai skala per pasangan, supaya kartu yang cocok bisa memantul sendiri. */
+  const scaleFor = pair => {
+    if (!scalesRef.current[pair]) scalesRef.current[pair] = new Animated.Value(1)
+    return scalesRef.current[pair]
+  }
+
+  const popPair = pair => {
+    const value = scaleFor(pair)
+    value.setValue(1.14)
+    Animated.spring(value, {
+      toValue: 1,
+      friction: 4,
+      tension: 150,
+      useNativeDriver: true
+    }).start()
+  }
+
+  const wobble = () => {
+    shake.setValue(0)
+    Animated.sequence([
+      Animated.timing(shake, { toValue: 7, duration: 60, useNativeDriver: true }),
+      Animated.timing(shake, { toValue: -7, duration: 60, useNativeDriver: true }),
+      Animated.timing(shake, { toValue: 0, duration: 60, useNativeDriver: true })
+    ]).start()
+  }
 
   const deck = useMemo(() => buildDeck(pairCount, lang), [pairCount, lang, seed])
 
@@ -61,8 +90,9 @@ export default function MatchGame({ settings = {}, onExit, onFinish, onMistake }
   useEffect(() => {
     if (!done || finishedRef.current) return
     finishedRef.current = true
+    if (sound) playSfx("win")
     onFinish({ gameId: "match", score: matched.length, total: pairCount })
-  }, [done, matched.length, pairCount, onFinish])
+  }, [done, matched.length, pairCount, onFinish, sound])
 
   const restart = useCallback(() => {
     clearTimer()
@@ -92,7 +122,11 @@ export default function MatchGame({ settings = {}, onExit, onFinish, onMistake }
       const nextMatched = [...matched, first.pair]
       setMatched(nextMatched)
       setFlipped([])
-      if (sound) speakWord(first.entry, lang, { slow })
+      popPair(first.pair)
+      if (sound) {
+        playSfx("match")
+        speakWord(first.entry, lang, { slow })
+      }
       if (nextMatched.length === pairCount) {
         timerRef.current = setTimeout(() => setDone(true), 600)
       }
@@ -100,6 +134,7 @@ export default function MatchGame({ settings = {}, onExit, onFinish, onMistake }
     }
 
     onMistake?.(first.entry.topicId, first.entry.key)
+    wobble()
     timerRef.current = setTimeout(() => setFlipped([]), 900)
   }
 
@@ -138,15 +173,18 @@ export default function MatchGame({ settings = {}, onExit, onFinish, onMistake }
         Ketuk satu gambar dan satu tulisan. Kalau cocok, kartunya terbuka.
       </Text>
 
-      <View style={styles.grid}>
+      <Animated.View style={[styles.grid, { transform: [{ translateX: shake }] }]}>
         {deck.map(card => {
           const isMatched = matched.includes(card.pair)
           const isOpen = isMatched || flipped.some(entry => entry.id === card.id)
           const label =
             card.kind === "word" ? card.entry[lang] || card.entry.en : "Tutup"
           return (
-            <Pressable
+            <Animated.View
               key={card.id}
+              style={[styles.cardWrap, { transform: [{ scale: scaleFor(card.pair) }] }]}
+            >
+            <Pressable
               onPress={() => tapCard(card)}
               disabled={isOpen}
               accessibilityRole="button"
@@ -164,7 +202,7 @@ export default function MatchGame({ settings = {}, onExit, onFinish, onMistake }
                 styles.card,
                 isOpen && styles.cardOpen,
                 isMatched && styles.cardMatched,
-                pressed && { transform: [{ scale: 0.97 }] }
+                pressed && { opacity: 0.85 }
               ]}
             >
               {isOpen ? (
@@ -177,9 +215,10 @@ export default function MatchGame({ settings = {}, onExit, onFinish, onMistake }
                 <Text style={styles.cardBack}>?</Text>
               )}
             </Pressable>
+            </Animated.View>
           )
         })}
-      </View>
+      </Animated.View>
 
       <View style={styles.feedback}>
         <Text style={styles.feedbackText}>
@@ -199,9 +238,9 @@ const styles = StyleSheet.create({
   counter: { fontSize: 12, fontWeight: "800", color: colors.muted },
   center: { textAlign: "center" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  cardWrap: { flexBasis: "47%", flexGrow: 1 },
   card: {
-    flexBasis: "47%",
-    flexGrow: 1,
+    flex: 1,
     minHeight: 92,
     alignItems: "center",
     justifyContent: "center",
