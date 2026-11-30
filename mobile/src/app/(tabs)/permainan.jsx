@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react"
 import { Pressable, StyleSheet, Text, View } from "react-native"
 import { Card, Screen, SectionTitle } from "../../components/ui"
+import BrandHeader from "../../components/BrandHeader"
 import KidsGame, { GAMES } from "../../games/KidsGame"
 import MatchGame from "../../games/MatchGame"
 import { useKids } from "../../lib/progress"
@@ -59,6 +60,7 @@ export default function GamesTab() {
 
   return (
     <Screen edges={["top"]}>
+      <BrandHeader />
       <SectionTitle emoji="🎮" title="Mainkan dulu, yuk!" subtitle={`${played} permainan sudah dicoba`} />
 
       {GAMES.map(game => (

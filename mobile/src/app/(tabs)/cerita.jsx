@@ -2,6 +2,7 @@ import { useMemo } from "react"
 import { Pressable, StyleSheet, Text, View } from "react-native"
 import { useRouter } from "expo-router"
 import { Screen, SectionTitle } from "../../components/ui"
+import BrandHeader from "../../components/BrandHeader"
 import { STORIES } from "../../lib/data"
 import { useKids } from "../../lib/progress"
 import { colors, radius, text } from "../../lib/theme"
@@ -13,6 +14,7 @@ export default function StoriesTab() {
 
   return (
     <Screen edges={["top"]}>
+      <BrandHeader />
       <SectionTitle
         emoji="📖"
         title="Cerita bergambar"

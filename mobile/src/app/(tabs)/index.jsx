@@ -2,6 +2,7 @@ import { useMemo, useState } from "react"
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native"
 import { useRouter } from "expo-router"
 import { Button, Card, Chip, ProgressBar, Screen, SectionTitle } from "../../components/ui"
+import BrandHeader from "../../components/BrandHeader"
 import {
   PLAY_ITEMS,
   TOPICS,
@@ -68,18 +69,20 @@ export default function HomeScreen() {
 
   return (
     <Screen edges={["top"]}>
-      <View style={styles.profileRow}>
-        <Pressable
-          onPress={() => router.push("/profil")}
-          accessibilityRole="button"
-          accessibilityLabel={`Profil ${activeProfile?.name || "Anak"}`}
-          style={styles.profileChip}
-        >
-          <Text style={styles.profileChipText}>
-            {activeProfile?.avatar || "🐣"} {activeProfile?.name || "Anak"} · Ganti
-          </Text>
-        </Pressable>
-      </View>
+      <BrandHeader
+        right={
+          <Pressable
+            onPress={() => router.push("/profil")}
+            accessibilityRole="button"
+            accessibilityLabel={`Profil ${activeProfile?.name || "Anak"}`}
+            style={styles.profileChip}
+          >
+            <Text style={styles.profileChipText}>
+              {activeProfile?.avatar || "🐣"} {activeProfile?.name || "Anak"}
+            </Text>
+          </Pressable>
+        }
+      />
       <View style={styles.hero}>
         <Text style={styles.mascot}>🦉</Text>
         <View style={styles.heroCopy}>
@@ -252,7 +255,6 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  profileRow: { flexDirection: "row", justifyContent: "flex-end" },
   profileChip: {
     paddingHorizontal: 12,
     paddingVertical: 6,

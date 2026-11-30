@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native"
 import { useRouter } from "expo-router"
 import { Button, Card, Chip, ProgressBar, Screen, SectionTitle } from "../../components/ui"
+import BrandHeader from "../../components/BrandHeader"
 import {
   STICKERS,
   TOPICS,
@@ -98,6 +99,7 @@ export default function ProgressTab() {
 
   return (
     <Screen edges={["top"]}>
+      <BrandHeader />
       <SectionTitle emoji="📊" title="Laporan belajar" subtitle="ringkasan untuk orang tua" />
 
       <Card style={styles.profileCard}>
