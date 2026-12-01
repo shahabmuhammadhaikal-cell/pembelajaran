@@ -27,6 +27,7 @@ export default function GamesTab() {
     ({ gameId, score, total }) => {
       const meta = GAMES.find(game => game.id === gameId)
       actions.recordBest(gameId, score)
+      actions.noteGame()
       actions.addStars(2)
       if (meta && meta.pass(score, total)) actions.unlockSticker(`game-${gameId}`)
     },

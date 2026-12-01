@@ -55,7 +55,7 @@ export default function LearnScreen() {
 
   useEffect(() => {
     if (!item) return
-    actions.markLearned(item.key)
+    actions.markLearned(item.key, topic.id === "hard" ? item.topicId : topic.id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item && item.key])
 

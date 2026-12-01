@@ -12,6 +12,7 @@ import {
   topicGroups
 } from "../../lib/data"
 import { useKids } from "../../lib/progress"
+import { MISSION_REWARD, dueCount, missionDone, missionProgress } from "../../lib/review"
 import { speakWord } from "../../lib/speech"
 import { colors, radius, text } from "../../lib/theme"
 
@@ -41,6 +42,9 @@ export default function HomeScreen() {
     const day = Math.floor(Date.now() / 86400000)
     return PLAY_ITEMS[day % PLAY_ITEMS.length]
   }, [])
+  const due = useMemo(() => dueCount(kids.review), [kids.review])
+  const tasks = useMemo(() => missionProgress(kids.mission), [kids.mission])
+  const missionFinished = missionDone(tasks)
   const hour = new Date().getHours()
   const greeting = hour < 11 ? "Selamat pagi" : hour < 15 ? "Selamat siang" : hour < 18 ? "Selamat sore" : "Selamat malam"
   const resume =
@@ -126,6 +130,41 @@ export default function HomeScreen() {
           <Text style={styles.statLabel}>kata tersedia</Text>
         </View>
       </View>
+
+      <Card style={styles.missionCard}>
+        <View style={styles.missionHead}>
+          <Text style={text.h3}>🎯 Misi hari ini</Text>
+          <Text style={[styles.missionReward, missionFinished && { color: "#0f8a5f" }]}>
+            {missionFinished ? "Selesai 🎉" : `Hadiah ${MISSION_REWARD} ⭐`}
+          </Text>
+        </View>
+        {tasks.map(task => (
+          <View key={task.id} style={styles.missionRow}>
+            <Text style={styles.missionTick}>{task.done ? "✅" : task.emoji}</Text>
+            <View style={styles.flex}>
+              <Text style={styles.missionLabel}>{task.label}</Text>
+              <ProgressBar
+                percent={task.percent}
+                color={task.done ? colors.green : colors.purple}
+                height={6}
+              />
+            </View>
+            <Text style={styles.missionCount}>
+              {task.value}/{task.target}
+            </Text>
+          </View>
+        ))}
+      </Card>
+
+      {due ? (
+        <Card style={styles.reviewCard}>
+          <View style={styles.flex}>
+            <Text style={text.h3}>🔁 Waktunya mengulang</Text>
+            <Text style={text.muted}>{due} kata siap diulang supaya makin hafal.</Text>
+          </View>
+          <Button label="Mulai →" size="sm" onPress={() => router.push("/ulangi")} />
+        </Card>
+      ) : null}
 
       <Card style={[styles.resumeCard, { borderLeftColor: resume.color, borderLeftWidth: 8 }]}>
         <View style={styles.flex}>
@@ -298,6 +337,14 @@ const styles = StyleSheet.create({
   },
   dailyArabic: { fontSize: 17, fontWeight: "700", color: colors.ink, writingDirection: "rtl" },
   dailyHint: { fontSize: 11, fontWeight: "700", color: colors.muted },
+  missionCard: { gap: 8, borderColor: "#e3d7ff" },
+  missionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  missionReward: { fontSize: 11, fontWeight: "800", color: colors.purple },
+  missionRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  missionTick: { fontSize: 16 },
+  missionLabel: { fontSize: 12, fontWeight: "700", color: colors.ink, marginBottom: 3 },
+  missionCount: { fontSize: 11, fontWeight: "800", color: colors.muted },
+  reviewCard: { flexDirection: "row", alignItems: "center", gap: 10, borderColor: "#d9c9ff" },
   hardCard: { gap: 8, borderColor: "#ffd6dd" },
   hardRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   hardChip: {

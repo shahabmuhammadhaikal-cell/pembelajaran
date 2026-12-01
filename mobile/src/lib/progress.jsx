@@ -1,6 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import { STICKERS } from "./data"
+import {
+  MISSION_REWARD,
+  currentMission,
+  missionDone,
+  missionProgress,
+  scheduleReview
+} from "./review"
 
 const STORAGE_KEY = "pembelajar-mobile-v2"
 const LEGACY_KEY = "pembelajar-mobile-v1"
@@ -16,6 +23,8 @@ export const DEFAULT_KIDS = {
   stickers: {},
   stories: {},
   mistakes: {},
+  review: {},
+  mission: {},
   best: { guess: 0, listen: 0, sentence: 0, letter: 0, match: 0 },
   lastTopic: "",
   settings: { lang: "id", sound: true, slow: false, length: "normal" }
@@ -38,6 +47,18 @@ function applyStarStickers(state) {
   return changed ? { ...state, stickers: unlocked } : state
 }
 
+/** Catat aktivitas ke misi hari ini dan beri hadiah sekali saat semua tugas selesai. */
+function bumpMission(profile, change, now = Date.now()) {
+  const mission = change(currentMission(profile.mission, now))
+  const next = { ...profile, mission }
+  if (mission.claimed || !missionDone(missionProgress(mission, now))) return next
+  return applyStarStickers({
+    ...next,
+    stars: next.stars + MISSION_REWARD,
+    mission: { ...mission, claimed: true, claimedAt: now }
+  })
+}
+
 /** Satu profil anak: data progres + nama dan avatar. */
 export function makeProfile(id, name = "Anak", avatar = "🐣", extra = {}) {
   return {
@@ -53,6 +74,8 @@ export function makeProfile(id, name = "Anak", avatar = "🐣", extra = {}) {
     stickers: { ...(extra.stickers || {}) },
     stories: { ...(extra.stories || {}) },
     mistakes: { ...(extra.mistakes || {}) },
+    review: { ...(extra.review || {}) },
+    mission: { ...(extra.mission || {}) },
     best: { ...DEFAULT_KIDS.best, ...(extra.best || {}) },
     settings: { ...DEFAULT_KIDS.settings, ...(extra.settings || {}) }
   }
@@ -142,11 +165,26 @@ export function KidsProvider({ children }) {
   )
 
   const markLearned = useCallback(
-    key => {
+    (key, topicId) => {
       if (!key) return
-      updateActive(profile =>
-        profile.learned[key] ? profile : { ...profile, learned: { ...profile.learned, [key]: 1 } }
-      )
+      const signature = topicId ? `${topicId}:${key}`.slice(0, 80) : ""
+      updateActive(profile => {
+        const now = Date.now()
+        const learned = profile.learned[key] ? profile.learned : { ...profile.learned, [key]: 1 }
+        const review =
+          signature && !profile.review[signature]
+            ? { ...profile.review, [signature]: { box: 1, due: now + 86400000, at: now, hits: 0, misses: 0 } }
+            : profile.review
+        if (currentMission(profile.mission, now).keys[key]) {
+          return learned === profile.learned && review === profile.review
+            ? profile
+            : { ...profile, learned, review }
+        }
+        return bumpMission({ ...profile, learned, review }, mission => ({
+          ...mission,
+          keys: { ...mission.keys, [key]: 1 }
+        }))
+      })
     },
     [updateActive]
   )
@@ -202,9 +240,43 @@ export function KidsProvider({ children }) {
             .slice(0, keys.length - MISTAKE_LIMIT)
             .forEach(old => delete next[old])
         }
-        return { ...profile, mistakes: next }
+        const now = Date.now()
+        const previousReview = profile.review[signature] || { hits: 0, misses: 0 }
+        const review = {
+          ...profile.review,
+          [signature]: {
+            ...previousReview,
+            box: 1,
+            due: now,
+            at: now,
+            misses: (Number(previousReview.misses) || 0) + 1
+          }
+        }
+        return { ...profile, mistakes: next, review }
       })
     },
+    [updateActive]
+  )
+
+  /** Nilai satu kata ulangan: jawab benar menaikkan kotak, salah mengulang besok. */
+  const reviewWord = useCallback(
+    (signature, correct) => {
+      if (!signature) return
+      const now = Date.now()
+      updateActive(profile =>
+        bumpMission(
+          { ...profile, review: { ...profile.review, [signature]: scheduleReview(profile.review[signature], correct, now) } },
+          mission => ({ ...mission, reviews: mission.reviews + 1 }),
+          now
+        )
+      )
+    },
+    [updateActive]
+  )
+
+  /** Tandai satu permainan selesai untuk misi harian. */
+  const noteGame = useCallback(
+    () => updateActive(profile => bumpMission(profile, mission => ({ ...mission, games: mission.games + 1 }))),
     [updateActive]
   )
 
@@ -306,6 +378,8 @@ export function KidsProvider({ children }) {
       unlockSticker,
       recordBest,
       recordMistake,
+      reviewWord,
+      noteGame,
       forgetMistake,
       readStory,
       setSetting,
@@ -320,6 +394,8 @@ export function KidsProvider({ children }) {
       unlockSticker,
       recordBest,
       recordMistake,
+      reviewWord,
+      noteGame,
       forgetMistake,
       readStory,
       setSetting,
