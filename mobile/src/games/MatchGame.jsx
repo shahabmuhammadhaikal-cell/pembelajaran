@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Animated, Pressable, StyleSheet, Text, View } from "react-native"
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
 import { Button, Card, ProgressBar } from "../components/ui"
+import { BrandMark } from "../components/BrandHeader"
 import { PLAY_ITEMS, shuffle } from "../lib/data"
 import { playSfx } from "../lib/sfx"
 import { speakWord, stopSpeaking } from "../lib/speech"
@@ -156,7 +157,7 @@ export default function MatchGame({ settings = {}, onExit, onFinish, onMistake }
   }
 
   return (
-    <View style={styles.wrap}>
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.wrapContent}>
       <View style={styles.head}>
         <Pressable onPress={onExit} accessibilityRole="button" accessibilityLabel="Kembali">
           <Text style={styles.back}>← Kembali</Text>
@@ -166,6 +167,8 @@ export default function MatchGame({ settings = {}, onExit, onFinish, onMistake }
           {matched.length}/{pairCount}
         </Text>
       </View>
+
+      <BrandMark />
 
       <ProgressBar percent={(matched.length / pairCount) * 100} color={colors.green} />
 
@@ -226,12 +229,14 @@ export default function MatchGame({ settings = {}, onExit, onFinish, onMistake }
         </Text>
         <Text style={styles.score}>⭐ {matched.length}</Text>
       </View>
-    </View>
+    </ScrollView>
   )
 }
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, padding: 16, gap: 12, backgroundColor: colors.bg },
+  scroll: { flex: 1, backgroundColor: colors.bg },
+  wrapContent: { flexGrow: 1, padding: 16, gap: 12, backgroundColor: colors.bg },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   back: { fontSize: 14, fontWeight: "800", color: colors.blue },
   title: { flex: 1, fontSize: 16, fontWeight: "800", color: colors.ink, textAlign: "center" },

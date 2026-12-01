@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { Pressable, StyleSheet, Text, View } from "react-native"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { Button, Card, ProgressBar, Screen } from "../../components/ui"
+import { BrandMark } from "../../components/BrandHeader"
 import { STORIES, STORY_MAP, shuffle } from "../../lib/data"
 import { useKids } from "../../lib/progress"
 import { playSfx } from "../../lib/sfx"
@@ -130,6 +131,7 @@ export default function StoryScreen() {
             {quizIndex + 1}/{questions.length}
           </Text>
         </View>
+        <BrandMark />
         <ProgressBar percent={((quizIndex + (quizSolved ? 1 : 0)) / questions.length) * 100} />
 
         <Card style={styles.quizCard}>
@@ -187,6 +189,8 @@ export default function StoryScreen() {
           {index + 1}/{story.sentences.length}
         </Text>
       </View>
+
+      <BrandMark />
 
       <ProgressBar percent={((index + 1) / story.sentences.length) * 100} color={story.color} />
 

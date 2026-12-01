@@ -23,6 +23,22 @@ export default function BrandHeader({ right }) {
   )
 }
 
+/** Versi ringkas branding: logo kecil + nama, untuk layar dalam (belajar, cerita, permainan). */
+export function BrandMark({ style }) {
+  return (
+    <View style={[styles.mark, style]}>
+      <Image
+        source={require("../../assets/icon.png")}
+        style={styles.markLogo}
+        accessibilityLabel="Logo Belajar Bersama Haikal"
+      />
+      <Text style={styles.markText} numberOfLines={1}>
+        Belajar Bersama Haikal
+      </Text>
+    </View>
+  )
+}
+
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
   brand: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
@@ -35,6 +51,31 @@ const styles = StyleSheet.create({
     backgroundColor: "#F6F3E2"
   },
   copy: { flex: 1, gap: 1 },
+  mark: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: radius.pill,
+    backgroundColor: "#fffaf0",
+    borderWidth: 1,
+    borderColor: "#efe4cf",
+    alignSelf: "center"
+  },
+  markLogo: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    backgroundColor: "#F6F3E2"
+  },
+  markText: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: colors.ink,
+    letterSpacing: 0.3
+  },
   name: { ...text.h3, fontSize: 17, color: colors.ink },
   tagline: {
     fontSize: 10,

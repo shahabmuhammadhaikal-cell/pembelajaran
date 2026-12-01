@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Animated, Pressable, StyleSheet, Text, View } from "react-native"
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
 import { Button, Card, Chip, ProgressBar } from "../components/ui"
+import { BrandMark } from "../components/BrandHeader"
 import { PLAY_ITEMS, SENTENCES, roundsFor, shuffle } from "../lib/data"
 import { playSfx } from "../lib/sfx"
 import { speak, speakWord, stopSpeaking } from "../lib/speech"
@@ -276,7 +277,7 @@ export default function KidsGame({ mode, settings, onExit, onFinish, onMistake }
   const progress = ((round + (solved ? 1 : 0)) / rounds.length) * 100
 
   return (
-    <View style={styles.wrap}>
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.wrapContent}>
       <View style={styles.head}>
         <Pressable onPress={onExit} accessibilityRole="button" accessibilityLabel="Kembali">
           <Text style={styles.back}>← Kembali</Text>
@@ -288,6 +289,8 @@ export default function KidsGame({ mode, settings, onExit, onFinish, onMistake }
           {round + 1}/{rounds.length}
         </Text>
       </View>
+
+      <BrandMark />
 
       <ProgressBar percent={progress} color={meta.color} />
 
@@ -488,12 +491,14 @@ export default function KidsGame({ mode, settings, onExit, onFinish, onMistake }
       </Animated.View>
 
       <Animated.Text style={[styles.score, { transform: [{ scale: pop }] }]}>⭐ {score}</Animated.Text>
-    </View>
+    </ScrollView>
   )
 }
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, padding: 16, gap: 12, backgroundColor: colors.bg },
+  scroll: { flex: 1, backgroundColor: colors.bg },
+  wrapContent: { flexGrow: 1, padding: 16, gap: 12, backgroundColor: colors.bg },
   flex: { flex: 1 },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   back: { fontSize: 14, fontWeight: "800", color: colors.blue },

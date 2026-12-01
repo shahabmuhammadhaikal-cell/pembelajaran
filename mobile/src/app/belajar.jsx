@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Pressable, StyleSheet, Text, View } from "react-native"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { Button, Card, ProgressBar, Screen } from "../components/ui"
+import { BrandMark } from "../components/BrandHeader"
 import { TOPICS, TOPIC_MAP, hardWordsFrom } from "../lib/data"
 import { useKids } from "../lib/progress"
 import { playSfx } from "../lib/sfx"
@@ -152,6 +153,8 @@ export default function LearnScreen() {
           {index + 1}/{total}
         </Text>
       </View>
+
+      <BrandMark />
 
       <ProgressBar percent={percent} color={topic.color} />
 
