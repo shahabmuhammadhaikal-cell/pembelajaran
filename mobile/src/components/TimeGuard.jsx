@@ -56,6 +56,20 @@ export default function TimeGuard() {
   const state = limitState(kids, now)
   const visible = state.blocked && !isTrackingPaused()
 
+  // PIN bisa diatur setelah aplikasi dibuka; muat ulang saat layar kunci tampil.
+  useEffect(() => {
+    if (!visible) return
+    let cancelled = false
+    loadParentPin()
+      .then(value => {
+        if (!cancelled) setPin(value || null)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [visible])
+
   const grantTime = () => {
     if (!state.blocked) return
     if (state.reason === "clock") actions.openNow()
@@ -83,16 +97,17 @@ export default function TimeGuard() {
 
           <Text style={styles.hint}>Bintang dan progresmu tersimpan. Sampai jumpa lagi ya! 👋</Text>
 
-          <Button
-            label={pin ? "🔒 Buka dengan PIN orang tua" : `➕ Tambah ${PIN_UNLOCK_MINUTES} menit`}
-            variant="ghost"
-            onPress={() => (pin ? setPinOpen(true) : grantTime())}
-          />
-          {!pin ? (
-            <Text style={styles.hint}>
-              Atur PIN di Profil → Kunci orang tua supaya waktu hanya bisa ditambah oleh orang tua.
+          {pin ? (
+            <Button
+              label="🔒 Buka dengan PIN orang tua"
+              variant="ghost"
+              onPress={() => setPinOpen(true)}
+            />
+          ) : (
+            <Text style={styles.lockHint}>
+              🔐 Minta orang tua mengatur PIN di Profil → Kunci orang tua untuk membuka layar ini.
             </Text>
-          ) : null}
+          )}
         </View>
       </Modal>
 
@@ -137,5 +152,14 @@ const styles = StyleSheet.create({
     borderColor: colors.line
   },
   summaryText: { fontSize: 14, fontWeight: "800", color: colors.ink },
-  hint: { ...text.muted, textAlign: "center" }
+  hint: { ...text.muted, textAlign: "center" },
+  lockHint: {
+    ...text.muted,
+    textAlign: "center",
+    backgroundColor: "#fff",
+    borderRadius: radius.md,
+    borderWidth: 2,
+    borderColor: colors.line,
+    padding: 12
+  }
 })

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react"
-import { Pressable, StyleSheet, Text, View } from "react-native"
+import { Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native"
 import { useRouter } from "expo-router"
 import { Button, Card, Chip, ProgressBar, Screen, SectionTitle } from "../components/ui"
 import { BrandMark } from "../components/BrandHeader"
 import PinModal from "../components/PinModal"
 import { useKids } from "../lib/progress"
-import { loadParentPin } from "../lib/parentLock"
+import { loadParentPin, saveParentPin } from "../lib/parentLock"
 import { hardWordsFrom } from "../lib/data"
 import { dueCount, missionProgress } from "../lib/review"
 import {
@@ -32,6 +32,9 @@ export default function ParentScreen() {
   const [checked, setChecked] = useState(false)
   const [unlocked, setUnlocked] = useState(false)
   const [pinOpen, setPinOpen] = useState(false)
+  const [pinSetupOpen, setPinSetupOpen] = useState(false)
+  const [pinSetupValue, setPinSetupValue] = useState("")
+  const [pinSetupError, setPinSetupError] = useState("")
   const [selectedId, setSelectedId] = useState(activeId)
 
   // Waktu yang dihabiskan orang tua di panel ini bukan waktu belajar anak.
@@ -59,6 +62,30 @@ export default function ParentScreen() {
       cancelled = true
     }
   }, [])
+
+  /** Batas waktu tanpa PIN tidak akan bisa dibuka orang tua; minta PIN dulu. */
+  const enableLimits = () => {
+    if (!profile) return
+    if (pin) {
+      actions.setLimitFor(profile.id, "enabled", true)
+      return
+    }
+    setPinSetupValue("")
+    setPinSetupError("")
+    setPinSetupOpen(true)
+  }
+
+  const confirmPinSetup = async () => {
+    const value = pinSetupValue.trim()
+    if (!/^\d{4}$/.test(value)) {
+      setPinSetupError("PIN harus 4 angka.")
+      return
+    }
+    await saveParentPin(value)
+    setPin(value)
+    setPinSetupOpen(false)
+    if (profile) actions.setLimitFor(profile.id, "enabled", true)
+  }
 
   const profile = doc.profiles[selectedId] || doc.profiles[activeId] || profiles[0]
   const report = useMemo(() => learningReport(profile), [profile])
@@ -224,11 +251,7 @@ export default function ParentScreen() {
       <Card style={styles.settings}>
         <Text style={text.label}>Batas waktu</Text>
         <View style={styles.chips}>
-          <Chip
-            label="Aktif"
-            active={limits.enabled}
-            onPress={() => actions.setLimitFor(profile.id, "enabled", true)}
-          />
+          <Chip label="Aktif" active={limits.enabled} onPress={enableLimits} />
           <Chip
             label="Nonaktif"
             active={!limits.enabled}
@@ -272,11 +295,51 @@ export default function ParentScreen() {
           ))}
         </View>
 
+        {limits.enabled && !pin ? (
+          <Text style={styles.warning}>
+            ⚠️ Batas waktu aktif tapi PIN belum diatur. Atur PIN supaya orang tua tetap bisa membuka
+            layar kunci.
+          </Text>
+        ) : null}
+
         <Text style={text.muted}>
           Anak melihat layar kunci saat batas tercapai. PIN orang tua bisa menambah 15 menit atau
           membuka jam belajar untuk hari itu.
         </Text>
       </Card>
+
+      <Modal
+        visible={pinSetupOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPinSetupOpen(false)}
+      >
+        <View style={styles.backdrop}>
+          <Card style={styles.pinCard}>
+            <Text style={text.h3}>Atur PIN orang tua</Text>
+            <Text style={text.muted}>
+              Batas waktu butuh PIN supaya hanya orang tua yang bisa menambah waktu belajar. Masukkan 4
+              angka.
+            </Text>
+            <TextInput
+              value={pinSetupValue}
+              onChangeText={t => setPinSetupValue(t.replace(/[^0-9]/g, "").slice(0, 4))}
+              placeholder="••••"
+              placeholderTextColor="#a79bbb"
+              keyboardType="number-pad"
+              secureTextEntry
+              maxLength={4}
+              style={styles.input}
+              autoFocus
+            />
+            {pinSetupError ? <Text style={styles.warning}>{pinSetupError}</Text> : null}
+            <View style={styles.row}>
+              <Button label="Batal" variant="ghost" onPress={() => setPinSetupOpen(false)} style={styles.grow} />
+              <Button label="Simpan & aktifkan" onPress={confirmPinSetup} style={styles.grow} />
+            </View>
+          </Card>
+        </View>
+      </Modal>
 
       <Text style={[text.muted, styles.note]}>
         Waktu dihitung otomatis saat aplikasi dipakai. Data hanya tersimpan di perangkat ini.
@@ -332,5 +395,37 @@ const styles = StyleSheet.create({
     paddingVertical: 6
   },
   settings: { gap: 8 },
+  warning: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#b93b5b",
+    backgroundColor: "#fff2f5",
+    borderRadius: radius.md,
+    borderWidth: 2,
+    borderColor: "#ffc7d5",
+    padding: 10
+  },
+  backdrop: {
+    flex: 1,
+    backgroundColor: "rgba(20, 20, 40, 0.45)",
+    justifyContent: "center",
+    padding: 20
+  },
+  pinCard: { gap: 10 },
+  input: {
+    minHeight: 48,
+    borderRadius: radius.md,
+    borderWidth: 2,
+    borderColor: colors.line,
+    backgroundColor: "#fff",
+    paddingHorizontal: 14,
+    fontSize: 20,
+    fontWeight: "800",
+    color: colors.ink,
+    textAlign: "center",
+    letterSpacing: 6
+  },
+  row: { flexDirection: "row", gap: 8 },
+  grow: { flex: 1 },
   note: { textAlign: "center" }
 })
