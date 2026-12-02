@@ -14,6 +14,7 @@ import {
 import { useKids } from "../../lib/progress"
 import { MISSION_REWARD, dueCount, missionDone, missionProgress } from "../../lib/review"
 import { formatMinutes, limitState } from "../../lib/usage"
+import { HIJAIYAH_LETTERS } from "../../lib/hijaiyah"
 import { playWordAudio } from "../../lib/voice"
 import { colors, radius, text } from "../../lib/theme"
 
@@ -171,6 +172,21 @@ export default function HomeScreen() {
           <Text style={styles.timeValue}>{formatMinutes(timeLimit.usedMs)}</Text>
         </Card>
       ) : null}
+
+      <Card style={styles.writingCard}>
+        <View style={styles.flex}>
+          <Text style={text.h3}>✍️ Menulis huruf hijaiyah</Text>
+          <Text style={text.muted}>
+            {Object.keys(kids.writing || {}).length}/{HIJAIYAH_LETTERS.length} huruf sudah ditebalkan.
+          </Text>
+          <ProgressBar
+            percent={(Object.keys(kids.writing || {}).length / HIJAIYAH_LETTERS.length) * 100}
+            color={colors.green}
+            height={8}
+          />
+        </View>
+        <Button label="Mulai →" size="sm" onPress={() => router.push("/menulis")} />
+      </Card>
 
       {due ? (
         <Card style={styles.reviewCard}>
@@ -362,6 +378,7 @@ const styles = StyleSheet.create({
   missionCount: { fontSize: 11, fontWeight: "800", color: colors.muted },
   reviewCard: { flexDirection: "row", alignItems: "center", gap: 10, borderColor: "#d9c9ff" },
   timeCard: { flexDirection: "row", alignItems: "center", gap: 10, borderColor: "#cfe4ff" },
+  writingCard: { flexDirection: "row", alignItems: "center", gap: 10, borderColor: "#c9f0dd" },
   timeValue: { fontSize: 14, fontWeight: "800", color: colors.blue },
   hardCard: { gap: 8, borderColor: "#ffd6dd" },
   hardRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },

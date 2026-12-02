@@ -27,6 +27,7 @@ export const DEFAULT_KIDS = {
   mistakes: {},
   review: {},
   mission: {},
+  writing: {},
   usage: {},
   limits: { ...DEFAULT_LIMITS },
   best: { guess: 0, listen: 0, sentence: 0, letter: 0, match: 0 },
@@ -80,6 +81,7 @@ export function makeProfile(id, name = "Anak", avatar = "🐣", extra = {}) {
     mistakes: { ...(extra.mistakes || {}) },
     review: { ...(extra.review || {}) },
     mission: { ...(extra.mission || {}) },
+    writing: { ...(extra.writing || {}) },
     usage: { ...(extra.usage || {}) },
     limits: normalizeLimits(extra.limits),
     best: { ...DEFAULT_KIDS.best, ...(extra.best || {}) },
@@ -319,6 +321,24 @@ export function KidsProvider({ children }) {
     [updateActive]
   )
 
+  /** Simpan nilai terbaik latihan menulis satu huruf hijaiyah. */
+  const saveWriting = useCallback(
+    (id, score) => {
+      if (!id) return
+      const value = Math.max(0, Math.min(100, Math.round(Number(score) || 0)))
+      if (!value) return
+      updateActive(profile => {
+        const previous = profile.writing[id]
+        if (previous && previous.score >= value) return profile
+        return {
+          ...profile,
+          writing: { ...profile.writing, [id]: { score: value, at: Date.now() } }
+        }
+      })
+    },
+    [updateActive]
+  )
+
   /** Catat durasi pemakaian aplikasi (ms) ke profil aktif untuk laporan orang tua. */
   const addUsage = useCallback(
     ms => {
@@ -460,6 +480,7 @@ export function KidsProvider({ children }) {
       readStory,
       setSetting,
       setLastTopic,
+      saveWriting,
       addUsage,
       setLimit,
       setLimitFor,
@@ -481,6 +502,7 @@ export function KidsProvider({ children }) {
       readStory,
       setSetting,
       setLastTopic,
+      saveWriting,
       addUsage,
       setLimit,
       setLimitFor,
