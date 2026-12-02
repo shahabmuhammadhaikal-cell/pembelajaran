@@ -4,7 +4,8 @@ import { Button, Card, ProgressBar } from "../components/ui"
 import { BrandMark } from "../components/BrandHeader"
 import { PLAY_ITEMS, shuffle } from "../lib/data"
 import { playSfx } from "../lib/sfx"
-import { speakWord, stopSpeaking } from "../lib/speech"
+import { stopSpeaking } from "../lib/speech"
+import { playWordAudio, stopVoiceAudio } from "../lib/voice"
 import { colors, radius, text } from "../lib/theme"
 
 const PAIR_COUNT = { short: 4, normal: 5, long: 6 }
@@ -29,7 +30,7 @@ function buildDeck(count, lang) {
 }
 
 /** Permainan mencocokkan: pasangkan gambar dengan tulisannya. */
-export default function MatchGame({ settings = {}, onExit, onFinish, onMistake }) {
+export default function MatchGame({ settings = {}, profileId, onExit, onFinish, onMistake }) {
   const lang = settings.lang || "id"
   const sound = settings.sound !== false
   const slow = settings.slow === true
@@ -85,6 +86,7 @@ export default function MatchGame({ settings = {}, onExit, onFinish, onMistake }
     return () => {
       clearTimer()
       stopSpeaking()
+      stopVoiceAudio()
     }
   }, [clearTimer])
 
@@ -126,7 +128,7 @@ export default function MatchGame({ settings = {}, onExit, onFinish, onMistake }
       popPair(first.pair)
       if (sound) {
         playSfx("match")
-        speakWord(first.entry, lang, { slow })
+        playWordAudio(first.entry, lang, profileId, { slow })
       }
       if (nextMatched.length === pairCount) {
         timerRef.current = setTimeout(() => setDone(true), 600)

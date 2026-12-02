@@ -8,7 +8,7 @@ import { useKids } from "../../lib/progress"
 import { colors, radius, text } from "../../lib/theme"
 
 export default function GamesTab() {
-  const { kids, actions } = useKids()
+  const { kids, actions, activeId } = useKids()
   const [mode, setMode] = useState(null)
 
   const bestLabel = useCallback(
@@ -42,6 +42,7 @@ export default function GamesTab() {
         {mode === "match" ? (
           <MatchGame
             settings={kids.settings}
+            profileId={activeId}
             onExit={() => setMode(null)}
             onFinish={handleFinish}
             onMistake={actions.recordMistake}
@@ -50,6 +51,7 @@ export default function GamesTab() {
           <KidsGame
             mode={mode}
             settings={kids.settings}
+            profileId={activeId}
             onExit={() => setMode(null)}
             onFinish={handleFinish}
             onMistake={actions.recordMistake}

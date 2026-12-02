@@ -6,7 +6,8 @@ import { BrandMark } from "../components/BrandHeader"
 import { TOPICS, TOPIC_MAP, hardWordsFrom } from "../lib/data"
 import { useKids } from "../lib/progress"
 import { playSfx } from "../lib/sfx"
-import { speak, speakWord, stopSpeaking } from "../lib/speech"
+import { speak, stopSpeaking } from "../lib/speech"
+import { playWordAudio, stopVoiceAudio } from "../lib/voice"
 import { colors, radius, text } from "../lib/theme"
 
 const LANG_LABEL = { id: "Indonesia", en: "Inggris", ar: "Arab" }
@@ -15,7 +16,7 @@ export default function LearnScreen() {
   const router = useRouter()
   const params = useLocalSearchParams()
   const topicId = String(params.topic || "")
-  const { kids, actions } = useKids()
+  const { kids, actions, activeId } = useKids()
   const [index, setIndex] = useState(0)
   const [finished, setFinished] = useState(false)
   const spokenRef = useRef("")
@@ -66,19 +67,25 @@ export default function LearnScreen() {
     spokenRef.current = `${topic.id}:${item.key}:${lang}`
     const timer = setTimeout(() => {
       if (isHijaiyah) speak(text, "id")
-      else speakWord(item, lang, { slow })
+      else playWordAudio(item, lang, activeId, { slow })
     }, 320)
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item && item.key, lang, sound, slow, finished])
 
-  useEffect(() => () => stopSpeaking(), [])
+  useEffect(
+    () => () => {
+      stopSpeaking()
+      stopVoiceAudio()
+    },
+    []
+  )
 
   const sayCurrent = useCallback(() => {
     if (!item) return
     if (isHijaiyah) speak(item.en, "id")
-    else speakWord(item, lang, { slow })
-  }, [item, isHijaiyah, lang, slow])
+    else playWordAudio(item, lang, activeId, { slow })
+  }, [item, isHijaiyah, lang, slow, activeId])
 
   const finish = useCallback(() => {
     if (!item) return
@@ -181,7 +188,7 @@ export default function LearnScreen() {
             label="🐢 Pelan"
             size="sm"
             variant="ghost"
-            onPress={() => (isHijaiyah ? speak(item.en, "id", { slow: true }) : speakWord(item, lang, { slow: true }))}
+            onPress={() => (isHijaiyah ? speak(item.en, "id", { slow: true }) : playWordAudio(item, lang, activeId, { slow: true }))}
           />
         </View>
 

@@ -14,7 +14,7 @@ import {
 import { useKids } from "../../lib/progress"
 import { MISSION_REWARD, dueCount, missionDone, missionProgress } from "../../lib/review"
 import { formatMinutes, limitState } from "../../lib/usage"
-import { speakWord } from "../../lib/speech"
+import { playWordAudio } from "../../lib/voice"
 import { colors, radius, text } from "../../lib/theme"
 
 const FILTERS = [
@@ -201,7 +201,7 @@ export default function HomeScreen() {
       </Card>
 
       <Pressable
-        onPress={() => speakWord(today, lang)}
+        onPress={() => playWordAudio(today, lang, activeId)}
         accessibilityRole="button"
         accessibilityLabel={`Dengarkan kata hari ini: ${today[lang] || today.en}`}
       >

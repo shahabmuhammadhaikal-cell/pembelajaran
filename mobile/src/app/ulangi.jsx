@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Pressable, StyleSheet, Text, View } from "react-native"
 import { useRouter } from "expo-router"
 import { Button, Card, ProgressBar, Screen } from "../components/ui"
@@ -6,7 +6,8 @@ import { BrandMark } from "../components/BrandHeader"
 import { useKids } from "../lib/progress"
 import { REVIEW_LIMIT, dueWords } from "../lib/review"
 import { playSfx } from "../lib/sfx"
-import { speakWord, stopSpeaking } from "../lib/speech"
+import { stopSpeaking } from "../lib/speech"
+import { playWordAudio, stopVoiceAudio } from "../lib/voice"
 import { colors, radius, text } from "../lib/theme"
 
 const LANG_LABEL = { id: "Indonesia", en: "Inggris", ar: "Arab" }
@@ -14,7 +15,7 @@ const LANG_LABEL = { id: "Indonesia", en: "Inggris", ar: "Arab" }
 /** Ulangi kata yang sudah waktunya diulang (pengulangan berjarak). */
 export default function ReviewScreen() {
   const router = useRouter()
-  const { kids, actions } = useKids()
+  const { kids, actions, activeId } = useKids()
   const lang = kids.settings.lang || "id"
   const sound = kids.settings.sound !== false
   const slow = kids.settings.slow === true
@@ -27,6 +28,8 @@ export default function ReviewScreen() {
   const [index, setIndex] = useState(0)
   const [remembered, setRemembered] = useState(0)
   const [done, setDone] = useState(false)
+
+  useEffect(() => () => stopVoiceAudio(), [])
 
   const word = words[index]
   const secondary = word ? ["id", "en", "ar"].filter(code => code !== lang && word[code]) : []
@@ -105,7 +108,7 @@ export default function ReviewScreen() {
       <Card style={styles.card}>
         <Text style={styles.kicker}>Kotak {word.box} · {word.topicLabel}</Text>
         <Pressable
-          onPress={() => speakWord(word, lang, { slow })}
+          onPress={() => playWordAudio(word, lang, activeId, { slow })}
           accessibilityRole="button"
           accessibilityLabel="Dengarkan kata"
         >
@@ -122,7 +125,7 @@ export default function ReviewScreen() {
           </Text>
         ))}
 
-        <Button label="🔊 Dengar" size="sm" variant="ghost" onPress={() => speakWord(word, lang, { slow })} />
+        <Button label="🔊 Dengar" size="sm" variant="ghost" onPress={() => playWordAudio(word, lang, activeId, { slow })} />
       </Card>
 
       <Text style={[text.muted, styles.hint]}>Masih ingat kata ini?</Text>

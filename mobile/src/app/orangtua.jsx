@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useState } from "react"
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import { Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native"
 import { useRouter } from "expo-router"
 import { Button, Card, Chip, ProgressBar, Screen, SectionTitle } from "../components/ui"
 import { BrandMark } from "../components/BrandHeader"
 import PinModal from "../components/PinModal"
 import { useKids } from "../lib/progress"
 import { loadParentPin, saveParentPin } from "../lib/parentLock"
-import { hardWordsFrom } from "../lib/data"
+import { STORIES, TOPICS, hardWordsFrom } from "../lib/data"
 import { dueCount, missionProgress } from "../lib/review"
 import {
   HOUR_CHOICES,
@@ -17,6 +17,14 @@ import {
   setTrackingPaused,
   windowLabel
 } from "../lib/usage"
+import {
+  deleteVoiceRecording,
+  loadVoiceMap,
+  playVoiceUri,
+  saveVoiceRecording,
+  voiceFileUri
+} from "../lib/voice"
+import VoiceRecorder from "../components/VoiceRecorder"
 import { colors, radius, text } from "../lib/theme"
 
 const hourLabel = hour => (hour === 24 ? "24.00" : `${String(hour).padStart(2, "0")}.00`)
@@ -36,6 +44,9 @@ export default function ParentScreen() {
   const [pinSetupValue, setPinSetupValue] = useState("")
   const [pinSetupError, setPinSetupError] = useState("")
   const [selectedId, setSelectedId] = useState(activeId)
+  const [voiceMap, setVoiceMap] = useState({})
+  const [voiceQuery, setVoiceQuery] = useState("")
+  const [recordTarget, setRecordTarget] = useState(null)
 
   // Waktu yang dihabiskan orang tua di panel ini bukan waktu belajar anak.
   useEffect(() => {
@@ -94,6 +105,74 @@ export default function ParentScreen() {
   const due = useMemo(() => dueCount(profile.review), [profile.review])
   const hardWords = useMemo(() => hardWordsFrom(profile.mistakes).slice(0, 6), [profile.mistakes])
   const limits = state.limits
+
+  const refreshVoice = useCallback(() => {
+    loadVoiceMap()
+      .then(setVoiceMap)
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    refreshVoice()
+  }, [refreshVoice])
+
+  const allWords = useMemo(
+    () =>
+      TOPICS.flatMap(topic =>
+        topic.items.map(item => ({ ...item, topicId: topic.id, topicLabel: topic.label }))
+      ),
+    []
+  )
+  const voiceGroups = (voiceMap && profile && voiceMap[profile.id]) || { words: {}, stories: {} }
+  const recordedWords = useMemo(
+    () =>
+      Object.keys(voiceGroups.words || {})
+        .map(key => allWords.find(item => item.key === key))
+        .filter(Boolean),
+    [voiceGroups.words, allWords]
+  )
+  const wordResults = useMemo(() => {
+    const query = voiceQuery.trim().toLowerCase()
+    if (query.length < 2) return []
+    return allWords
+      .filter(item =>
+        [item.id, item.en, item.ar, item.tr].some(value =>
+          String(value || "").toLowerCase().includes(query)
+        )
+      )
+      .slice(0, 8)
+  }, [allWords, voiceQuery])
+
+  const playRecording = (kind, id) => {
+    const entry = (voiceGroups[kind] || {})[id]
+    const uri = voiceFileUri(entry)
+    if (uri) playVoiceUri(uri)
+  }
+
+  const removeRecording = (kind, id, label) => {
+    Alert.alert(
+      "Hapus rekaman?",
+      `Rekaman "${label}" akan dihapus dan aplikasi kembali memakai suara otomatis.`,
+      [
+        { text: "Batal", style: "cancel" },
+        {
+          text: "Hapus",
+          style: "destructive",
+          onPress: async () => {
+            await deleteVoiceRecording(kind, id, profile.id)
+            refreshVoice()
+          }
+        }
+      ]
+    )
+  }
+
+  const saveRecording = async ({ uri }) => {
+    if (!recordTarget || !profile) return
+    await saveVoiceRecording(recordTarget.kind, recordTarget.id, profile.id, uri)
+    setRecordTarget(null)
+    refreshVoice()
+  }
   const maxMinutes = Math.max(1, ...report.days.map(day => day.minutes))
 
   if (!checked) {
@@ -247,6 +326,101 @@ export default function ParentScreen() {
         </Text>
       </Card>
 
+      <SectionTitle
+        emoji="🎙"
+        title="Rekaman suara orang tua"
+        subtitle={`${Object.keys(voiceGroups.words || {}).length} kata · ${Object.keys(
+          voiceGroups.stories || {}
+        ).length} cerita`}
+      />
+      <Card style={styles.settings}>
+        <Text style={text.muted}>
+          Rekam kata atau cerita dengan suara sendiri. Rekaman dipakai saat anak menekan tombol dengar,
+          dan hanya tersimpan di perangkat ini untuk profil ini. Yang belum direkam memakai suara
+          otomatis (TTS).
+        </Text>
+
+        <Text style={text.label}>Rekam kata</Text>
+        <TextInput
+          value={voiceQuery}
+          onChangeText={setVoiceQuery}
+          placeholder="Cari kata, misal: kucing, apple…"
+          placeholderTextColor="#a79bbb"
+          accessibilityLabel="Cari kata untuk direkam"
+          style={styles.input}
+        />
+        {wordResults.length ? (
+          <View style={styles.voiceList}>
+            {wordResults.map(item => (
+              <VoiceRow
+                key={item.key}
+                emoji={item.emoji || "🔤"}
+                label={item[profile.settings.lang] || item.en}
+                meta={item.topicLabel}
+                has={Boolean((voiceGroups.words || {})[item.key])}
+                onPlay={() => playRecording("words", item.key)}
+                onRecord={() =>
+                  setRecordTarget({
+                    kind: "words",
+                    id: item.key,
+                    label: `${item[profile.settings.lang] || item.en} · ${item.en}`,
+                    hint: `Bacakan kata "${item[profile.settings.lang] || item.en}" dengan jelas, lalu tekan Selesai.`
+                  })
+                }
+                onDelete={() => removeRecording("words", item.key, item.en)}
+              />
+            ))}
+          </View>
+        ) : recordedWords.length ? (
+          <View style={styles.voiceList}>
+            {recordedWords.map(item => (
+              <VoiceRow
+                key={item.key}
+                emoji={item.emoji || "🔤"}
+                label={item[profile.settings.lang] || item.en}
+                meta={`${item.topicLabel} · sudah direkam`}
+                has
+                onPlay={() => playRecording("words", item.key)}
+                onRecord={() =>
+                  setRecordTarget({
+                    kind: "words",
+                    id: item.key,
+                    label: `${item[profile.settings.lang] || item.en} · ${item.en}`,
+                    hint: `Rekam ulang kata "${item[profile.settings.lang] || item.en}".`
+                  })
+                }
+                onDelete={() => removeRecording("words", item.key, item.en)}
+              />
+            ))}
+          </View>
+        ) : (
+          <Text style={text.muted}>Ketik minimal 2 huruf untuk mencari kata yang ingin direkam.</Text>
+        )}
+
+        <Text style={text.label}>Rekam cerita</Text>
+        <View style={styles.voiceList}>
+          {STORIES.map(story => (
+            <VoiceRow
+              key={story.id}
+              emoji={story.emoji}
+              label={story.title}
+              meta={`${story.sentences.length} kalimat`}
+              has={Boolean((voiceGroups.stories || {})[story.id])}
+              onPlay={() => playRecording("stories", story.id)}
+              onRecord={() =>
+                setRecordTarget({
+                  kind: "stories",
+                  id: story.id,
+                  label: story.title,
+                  hint: "Bacakan seluruh cerita dari awal sampai akhir. Maksimal 45 detik per rekaman."
+                })
+              }
+              onDelete={() => removeRecording("stories", story.id, story.title)}
+            />
+          ))}
+        </View>
+      </Card>
+
       <SectionTitle emoji="⏱️" title="Batas waktu belajar" subtitle="berlaku untuk anak ini" />
       <Card style={styles.settings}>
         <Text style={text.label}>Batas waktu</Text>
@@ -341,10 +515,46 @@ export default function ParentScreen() {
         </View>
       </Modal>
 
+      <VoiceRecorder
+        visible={Boolean(recordTarget)}
+        label={recordTarget ? recordTarget.label : ""}
+        hint={recordTarget ? recordTarget.hint : ""}
+        onCancel={() => setRecordTarget(null)}
+        onSave={saveRecording}
+      />
+
       <Text style={[text.muted, styles.note]}>
         Waktu dihitung otomatis saat aplikasi dipakai. Data hanya tersimpan di perangkat ini.
       </Text>
     </Screen>
+  )
+}
+
+function VoiceRow({ emoji, label, meta, has, onPlay, onRecord, onDelete }) {
+  return (
+    <View style={styles.voiceRow}>
+      <Text style={styles.voiceIconText}>{emoji}</Text>
+      <View style={styles.voiceInfo}>
+        <Text style={styles.voiceName} numberOfLines={1}>
+          {label}
+        </Text>
+        <Text style={styles.voiceMeta} numberOfLines={1}>
+          {has ? "🎙 " : ""}
+          {meta}
+        </Text>
+      </View>
+      {has ? (
+        <Pressable onPress={onPlay} accessibilityRole="button" accessibilityLabel={`Dengarkan ${label}`} style={styles.voiceIcon}>
+          <Text style={styles.voiceIconText}>▶️</Text>
+        </Pressable>
+      ) : null}
+      <Button label={has ? "Ulangi" : "Rekam"} size="sm" onPress={onRecord} />
+      {has ? (
+        <Pressable onPress={onDelete} accessibilityRole="button" accessibilityLabel={`Hapus rekaman ${label}`} style={styles.voiceIcon}>
+          <Text style={styles.voiceIconText}>🗑️</Text>
+        </Pressable>
+      ) : null}
+    </View>
   )
 }
 
@@ -395,6 +605,22 @@ const styles = StyleSheet.create({
     paddingVertical: 6
   },
   settings: { gap: 8 },
+  voiceList: { gap: 8 },
+  voiceRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    padding: 8,
+    borderRadius: radius.md,
+    borderWidth: 2,
+    borderColor: colors.line,
+    backgroundColor: "#fff"
+  },
+  voiceInfo: { flex: 1, gap: 2 },
+  voiceName: { fontSize: 13, fontWeight: "800", color: colors.ink },
+  voiceMeta: { fontSize: 10.5, fontWeight: "700", color: colors.muted },
+  voiceIcon: { paddingHorizontal: 6, paddingVertical: 2 },
+  voiceIconText: { fontSize: 16 },
   warning: {
     fontSize: 13,
     fontWeight: "700",

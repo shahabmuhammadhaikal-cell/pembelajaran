@@ -24,7 +24,13 @@
     "plugins": [
       "expo-router",
       "expo-web-browser",
-      "expo-audio",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Izinkan Belajar Bersama Haikal memakai mikrofon untuk merekam suara orang tua.",
+          "recordAudioAndroid": true
+        }
+      ],
       [
         "expo-splash-screen",
         {

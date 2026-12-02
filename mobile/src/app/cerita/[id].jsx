@@ -7,6 +7,7 @@ import { STORIES, STORY_MAP, shuffle } from "../../lib/data"
 import { useKids } from "../../lib/progress"
 import { playSfx } from "../../lib/sfx"
 import { speak, stopSpeaking } from "../../lib/speech"
+import { playVoiceUri, stopVoiceAudio, voiceEntry } from "../../lib/voice"
 import { colors, radius, text } from "../../lib/theme"
 
 const LANG_LABEL = { id: "Indonesia", en: "Inggris", ar: "Arab" }
@@ -15,7 +16,7 @@ export default function StoryScreen() {
   const router = useRouter()
   const params = useLocalSearchParams()
   const story = STORY_MAP[String(params.id || "")] || STORIES[0]
-  const { kids, actions } = useKids()
+  const { kids, actions, activeId } = useKids()
   const lang = kids.settings.lang || "id"
   const sound = kids.settings.sound !== false
   const slow = kids.settings.slow === true
@@ -28,6 +29,7 @@ export default function StoryScreen() {
   const [correct, setCorrect] = useState(0)
   const [finished, setFinished] = useState(false)
   const [earned, setEarned] = useState(0)
+  const [storyVoice, setStoryVoice] = useState(null)
 
   const questions = useMemo(
     () =>
@@ -53,17 +55,43 @@ export default function StoryScreen() {
     setFinished(false)
   }, [story.id])
 
+  // Rekaman orang tua untuk cerita ini, bila ada.
+  useEffect(() => {
+    let cancelled = false
+    setStoryVoice(null)
+    voiceEntry("stories", story.id, activeId)
+      .then(entry => {
+        if (!cancelled) setStoryVoice(entry && entry.uri ? entry.uri : null)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [story.id, activeId])
+
   useEffect(() => {
     if (!sound || phase !== "read" || finished) return
+    if (storyVoice) {
+      // Rekaman dibacakan sekali di awal; halaman bisa dibalik sambil mendengarkan.
+      if (index !== 0) return
+      const timer = setTimeout(() => playVoiceUri(storyVoice), 320)
+      return () => clearTimeout(timer)
+    }
     const timer = setTimeout(
       () => speak(spokenText, lang, { latin: sentence.tr, slow }),
       320
     )
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spokenText, lang, sound, slow, phase, finished])
+  }, [spokenText, lang, sound, slow, phase, finished, storyVoice, index])
 
-  useEffect(() => () => stopSpeaking(), [])
+  useEffect(
+    () => () => {
+      stopSpeaking()
+      stopVoiceAudio()
+    },
+    []
+  )
 
   const answer = useCallback(
     option => {
@@ -211,16 +239,27 @@ export default function StoryScreen() {
           <Button
             label="🔊 Dengar"
             size="sm"
-            onPress={() => speak(spokenText, lang, { latin: sentence.tr, slow })}
+            onPress={() => {
+              stopSpeaking()
+              if (storyVoice) playVoiceUri(storyVoice)
+              else speak(spokenText, lang, { latin: sentence.tr, slow })
+            }}
           />
           <Button
             label="🐢 Pelan"
             size="sm"
             variant="ghost"
-            onPress={() => speak(spokenText, lang, { latin: sentence.tr, slow: true })}
+            onPress={() => {
+              stopVoiceAudio()
+              speak(spokenText, lang, { latin: sentence.tr, slow: true })
+            }}
           />
         </View>
-        <Text style={styles.langHint}>Bacakan dalam bahasa {LANG_LABEL[lang]}.</Text>
+        <Text style={styles.langHint}>
+          {storyVoice
+            ? "🎙 Memakai rekaman suara orang tua."
+            : `Bacakan dalam bahasa ${LANG_LABEL[lang]}.`}
+        </Text>
       </Card>
 
       <View style={styles.nav}>
@@ -235,6 +274,7 @@ export default function StoryScreen() {
             label="Kuis cerita 🎉"
             onPress={() => {
               stopSpeaking()
+              stopVoiceAudio()
               setPhase("quiz")
             }}
           />

@@ -4,7 +4,8 @@ import { Button, Card, Chip, ProgressBar } from "../components/ui"
 import { BrandMark } from "../components/BrandHeader"
 import { PLAY_ITEMS, SENTENCES, roundsFor, shuffle } from "../lib/data"
 import { playSfx } from "../lib/sfx"
-import { speak, speakWord, stopSpeaking } from "../lib/speech"
+import { speak, stopSpeaking } from "../lib/speech"
+import { playWordAudio, stopVoiceAudio } from "../lib/voice"
 import { colors, radius, text } from "../lib/theme"
 
 export const GAMES = [
@@ -118,7 +119,7 @@ function buildRounds(mode, count, lang) {
 }
 
 /** Mesin permainan Mode Anak: tebak kata, dengar & pilih, susun kalimat, huruf awal. */
-export default function KidsGame({ mode, settings, onExit, onFinish, onMistake }) {
+export default function KidsGame({ mode, settings, profileId, onExit, onFinish, onMistake }) {
   const lang = settings.lang || "id"
   const sound = settings.sound !== false
   const slow = settings.slow === true
@@ -151,12 +152,15 @@ export default function KidsGame({ mode, settings, onExit, onFinish, onMistake }
 
   useEffect(() => {
     stopSpeaking()
-    return () => stopSpeaking()
+    return () => {
+      stopSpeaking()
+      stopVoiceAudio()
+    }
   }, [mode])
 
   useEffect(() => {
     if (mode !== "listen" || !current || done) return
-    if (sound) speakWord(current.target, lang, { slow })
+    if (sound) playWordAudio(current.target, lang, profileId, { slow })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, round, seed, lang, sound, slow, done])
 
@@ -209,7 +213,7 @@ export default function KidsGame({ mode, settings, onExit, onFinish, onMistake }
         if (sound) {
           playSfx("correct")
           if (mode === "letter") speak(current.letter, "en")
-          else speakWord(current.target, lang, { slow })
+          else playWordAudio(current.target, lang, profileId, { slow })
         }
         return
       }
@@ -331,7 +335,7 @@ export default function KidsGame({ mode, settings, onExit, onFinish, onMistake }
         <>
           <Card style={styles.centerCard}>
             <Pressable
-              onPress={() => speakWord(current.target, lang, { slow })}
+              onPress={() => playWordAudio(current.target, lang, profileId, { slow })}
               accessibilityRole="button"
               accessibilityLabel="Ulangi suara"
               style={styles.speaker}
@@ -454,7 +458,7 @@ export default function KidsGame({ mode, settings, onExit, onFinish, onMistake }
           <View style={styles.tools}>
             <Chip
               label="🔊 Petunjuk"
-              onPress={() => speakWord(current.item, lang, { slow })}
+              onPress={() => playWordAudio(current.item, lang, profileId, { slow })}
               accessibilityLabel="Dengarkan petunjuk"
             />
             <Chip
