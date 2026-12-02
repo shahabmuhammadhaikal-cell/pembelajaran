@@ -4,10 +4,12 @@ import { STICKERS } from "./data"
 import {
   MISSION_REWARD,
   currentMission,
+  dayKey,
   missionDone,
   missionProgress,
   scheduleReview
 } from "./review"
+import { DEFAULT_LIMITS, addUsageEntry, normalizeLimits } from "./usage"
 
 const STORAGE_KEY = "pembelajar-mobile-v2"
 const LEGACY_KEY = "pembelajar-mobile-v1"
@@ -25,6 +27,8 @@ export const DEFAULT_KIDS = {
   mistakes: {},
   review: {},
   mission: {},
+  usage: {},
+  limits: { ...DEFAULT_LIMITS },
   best: { guess: 0, listen: 0, sentence: 0, letter: 0, match: 0 },
   lastTopic: "",
   settings: { lang: "id", sound: true, slow: false, length: "normal" }
@@ -76,6 +80,8 @@ export function makeProfile(id, name = "Anak", avatar = "🐣", extra = {}) {
     mistakes: { ...(extra.mistakes || {}) },
     review: { ...(extra.review || {}) },
     mission: { ...(extra.mission || {}) },
+    usage: { ...(extra.usage || {}) },
+    limits: normalizeLimits(extra.limits),
     best: { ...DEFAULT_KIDS.best, ...(extra.best || {}) },
     settings: { ...DEFAULT_KIDS.settings, ...(extra.settings || {}) }
   }
@@ -313,10 +319,80 @@ export function KidsProvider({ children }) {
     [updateActive]
   )
 
-  /** Kosongkan progres profil aktif, tetapi nama dan avatarnya dipertahankan. */
+  /** Catat durasi pemakaian aplikasi (ms) ke profil aktif untuk laporan orang tua. */
+  const addUsage = useCallback(
+    ms => {
+      const amount = Math.round(Number(ms) || 0)
+      if (amount <= 0) return
+      updateActive(profile => ({ ...profile, usage: addUsageEntry(profile.usage, amount) }))
+    },
+    [updateActive]
+  )
+
+  /** Ubah satu pengaturan batas waktu profil aktif. */
+  const setLimit = useCallback(
+    (key, value) => {
+      updateActive(profile => ({
+        ...profile,
+        limits: normalizeLimits({ ...(profile.limits || {}), [key]: value })
+      }))
+    },
+    [updateActive]
+  )
+
+  /** Ubah pengaturan batas waktu profil mana pun dari panel orang tua. */
+  const setLimitFor = useCallback((id, key, value) => {
+    setDocState(previous => {
+      const profile = previous.profiles[id]
+      if (!profile) return previous
+      return {
+        ...previous,
+        profiles: {
+          ...previous.profiles,
+          [id]: { ...profile, limits: normalizeLimits({ ...(profile.limits || {}), [key]: value }) }
+        }
+      }
+    })
+  }, [])
+
+  /** Tambahan waktu dari PIN orang tua, hanya berlaku hari ini. */
+  const grantExtra = useCallback(
+    minutes => {
+      const amount = Math.max(1, Math.min(180, Math.round(Number(minutes) || 15)))
+      updateActive(profile => {
+        const limits = normalizeLimits(profile.limits)
+        const today = dayKey()
+        return {
+          ...profile,
+          limits: {
+            ...limits,
+            bonusDay: today,
+            bonusMinutes: (limits.bonusDay === today ? limits.bonusMinutes : 0) + amount
+          }
+        }
+      })
+    },
+    [updateActive]
+  )
+
+  /** Buka sementara batas jam belajar untuk hari ini. */
+  const openNow = useCallback(
+    () =>
+      updateActive(profile => ({
+        ...profile,
+        limits: normalizeLimits({ ...(profile.limits || {}), bypassDay: dayKey() })
+      })),
+    [updateActive]
+  )
+
+  /** Kosongkan progres profil aktif, tetapi nama, avatar, dan batas waktunya dipertahankan. */
   const reset = useCallback(() => {
     updateActive(profile =>
-      makeProfile(profile.id, profile.name, profile.avatar, { createdAt: profile.createdAt, resetAt: Date.now() })
+      makeProfile(profile.id, profile.name, profile.avatar, {
+        createdAt: profile.createdAt,
+        resetAt: Date.now(),
+        limits: profile.limits
+      })
     )
   }, [updateActive])
 
@@ -384,6 +460,11 @@ export function KidsProvider({ children }) {
       readStory,
       setSetting,
       setLastTopic,
+      addUsage,
+      setLimit,
+      setLimitFor,
+      grantExtra,
+      openNow,
       reset,
       replace
     }),
@@ -400,6 +481,11 @@ export function KidsProvider({ children }) {
       readStory,
       setSetting,
       setLastTopic,
+      addUsage,
+      setLimit,
+      setLimitFor,
+      grantExtra,
+      openNow,
       reset,
       replace
     ]

@@ -13,6 +13,7 @@ import {
 } from "../../lib/data"
 import { useKids } from "../../lib/progress"
 import { MISSION_REWARD, dueCount, missionDone, missionProgress } from "../../lib/review"
+import { formatMinutes, limitState } from "../../lib/usage"
 import { speakWord } from "../../lib/speech"
 import { colors, radius, text } from "../../lib/theme"
 
@@ -43,6 +44,7 @@ export default function HomeScreen() {
     return PLAY_ITEMS[day % PLAY_ITEMS.length]
   }, [])
   const due = useMemo(() => dueCount(kids.review), [kids.review])
+  const timeLimit = useMemo(() => limitState(kids), [kids])
   const tasks = useMemo(() => missionProgress(kids.mission), [kids.mission])
   const missionFinished = missionDone(tasks)
   const hour = new Date().getHours()
@@ -155,6 +157,20 @@ export default function HomeScreen() {
           </View>
         ))}
       </Card>
+
+      {timeLimit.limits.enabled ? (
+        <Card style={styles.timeCard}>
+          <View style={styles.flex}>
+            <Text style={text.h3}>⏳ Waktu belajar hari ini</Text>
+            <Text style={text.muted}>
+              {timeLimit.quotaMs
+                ? `Sisa ${formatMinutes(timeLimit.remainingMs)} dari ${formatMinutes(timeLimit.quotaMs)}.`
+                : "Tanpa batas waktu hari ini."}
+            </Text>
+          </View>
+          <Text style={styles.timeValue}>{formatMinutes(timeLimit.usedMs)}</Text>
+        </Card>
+      ) : null}
 
       {due ? (
         <Card style={styles.reviewCard}>
@@ -345,6 +361,8 @@ const styles = StyleSheet.create({
   missionLabel: { fontSize: 12, fontWeight: "700", color: colors.ink, marginBottom: 3 },
   missionCount: { fontSize: 11, fontWeight: "800", color: colors.muted },
   reviewCard: { flexDirection: "row", alignItems: "center", gap: 10, borderColor: "#d9c9ff" },
+  timeCard: { flexDirection: "row", alignItems: "center", gap: 10, borderColor: "#cfe4ff" },
+  timeValue: { fontSize: 14, fontWeight: "800", color: colors.blue },
   hardCard: { gap: 8, borderColor: "#ffd6dd" },
   hardRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   hardChip: {

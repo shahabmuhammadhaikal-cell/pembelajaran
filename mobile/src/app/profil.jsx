@@ -230,6 +230,18 @@ export default function ProfileScreen() {
         </View>
       </Card>
 
+      {/* Panel orang tua: laporan waktu belajar dan batas harian. */}
+      <SectionTitle emoji="📊" title="Panel orang tua" subtitle="Laporan dan batas waktu belajar." />
+      <Card style={styles.stack}>
+        <Text style={text.muted}>
+          Lihat rekap waktu belajar 7 hari, akurasi ulangan, kata sulit, dan atur batas waktu tiap anak.
+        </Text>
+        <Button
+          label="Buka panel orang tua →"
+          onPress={() => requirePin(() => router.push("/orangtua"))}
+        />
+      </Card>
+
       {/* Modal tambah profil */}
       <Modal visible={addOpen} transparent animationType="fade" onRequestClose={() => setAddOpen(false)}>
         <View style={styles.backdrop}>
