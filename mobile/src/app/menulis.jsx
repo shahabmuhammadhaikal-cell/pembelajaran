@@ -149,15 +149,6 @@ export default function WritingScreen() {
                 strokeDasharray="6 8"
               />
             ))}
-            <SvgText
-              x={size / 2}
-              y={size * 0.76}
-              fontSize={size * 0.62}
-              fill="#f3eefb"
-              textAnchor="middle"
-            >
-              {letter.letter}
-            </SvgText>
             {guidePaths.map((stroke, strokeIndex) => (
               <Path
                 key={`guide-${strokeIndex}`}
