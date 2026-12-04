@@ -12,8 +12,8 @@ import Svg, { Circle, G, Line, Path, Text as SvgText } from "react-native-svg"
 import { Button, Card, ProgressBar, Screen, SectionTitle } from "../components/ui"
 import { BrandMark } from "../components/BrandHeader"
 import { useKids } from "../lib/progress"
-import { HIJAIYAH_LETTERS, starsForScore } from "../lib/hijaiyah"
-import { PASS_SCORE, scoreStrokes } from "../lib/writing"
+import { HIJAIYAH_LETTERS } from "../lib/hijaiyah"
+import { PASS_SCORE, scoreStrokes, starsForWriting } from "../lib/writing"
 import { guideFor } from "../lib/hijaiyahPaths"
 import { speak } from "../lib/speech"
 import { colors, radius, text } from "../lib/theme"
@@ -82,8 +82,8 @@ export default function WritingScreen() {
   }
 
   const check = () => {
-    const { score, precision, coverage } = scoreStrokes(strokes, size, guide)
-    const stars = starsForScore(score)
+    const { score, precision, coverage, start, order } = scoreStrokes(strokes, size, guide)
+    const stars = starsForWriting(score, start, order)
     const previous = record
     if (score > 0) actions.saveWriting(letter.id, score)
     const earned = !previous && stars > 0 ? stars : 0
@@ -92,6 +92,8 @@ export default function WritingScreen() {
       score,
       precision,
       coverage,
+      start,
+      order,
       stars,
       earned,
       best: Math.max(score, previous ? previous.score : 0),
@@ -238,12 +240,22 @@ export default function WritingScreen() {
             Mengikuti jalur {Math.round(result.precision * 100)}% · jalur tertelusuri{" "}
             {Math.round(result.coverage * 100)}%
           </Text>
+          <Text style={[text.muted, styles.center]}>
+            Mulai dari titik awal {Math.round(result.start * 100)}% · urutan goresan{" "}
+            {Math.round(result.order * 100)}%
+          </Text>
+          {result.stars === 0 && (result.start < 0.7 || result.order < 0.75) ? (
+            <Text style={[text.muted, styles.center]}>
+              Mulai goresan pertama tepat di titik hijau, lalu ikuti garis putus-putus sampai
+              ujung sesuai nomor urut goresan.
+            </Text>
+          ) : null}
           {result.stars ? (
             <Text style={styles.stars}>{"⭐".repeat(result.stars)}</Text>
           ) : (
             <Text style={[text.muted, styles.center]}>
-              Telusuri lagi dari titik hijau mengikuti garis putus-putus sampai seluruh huruf,
-              lalu nilai lagi.
+              Telusuri lagi dari titik hijau mengikuti garis putus-putus sampai seluruh huruf
+              dan sesuai urutan goresan, lalu nilai lagi.
             </Text>
           )}
           <View style={styles.tools}>
@@ -293,9 +305,10 @@ export default function WritingScreen() {
       </View>
 
       <Text style={[text.muted, styles.note]}>
-        Nilai dihitung dari kedekatan goresan dengan jalur huruf (garis putus-putus) dan seberapa
-        penuh jalur itu ditelusuri, bukan dari pengenalan bentuk tulisan. Bintang hanya diberikan
-        sekali untuk tiap huruf.
+        Nilai dihitung dari kedekatan goresan dengan jalur huruf (garis putus-putus), seberapa
+        penuh jalur itu ditelusuri, apakah goresan dimulai di titik hijau, dan apakah urutan
+        goresannya benar — bukan dari pengenalan bentuk tulisan. Bintang 2–3 hanya diberikan bila
+        cara menulisnya benar. Bintang hanya diberikan sekali untuk tiap huruf.
       </Text>
     </Screen>
   )
