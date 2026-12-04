@@ -8,12 +8,13 @@ import {
   View
 } from "react-native"
 import { useRouter } from "expo-router"
-import Svg, { Line, Path, Text as SvgText } from "react-native-svg"
+import Svg, { Circle, G, Line, Path, Text as SvgText } from "react-native-svg"
 import { Button, Card, ProgressBar, Screen, SectionTitle } from "../components/ui"
 import { BrandMark } from "../components/BrandHeader"
 import { useKids } from "../lib/progress"
 import { HIJAIYAH_LETTERS, starsForScore } from "../lib/hijaiyah"
 import { PASS_SCORE, scoreStrokes } from "../lib/writing"
+import { guideFor } from "../lib/hijaiyahPaths"
 import { speak } from "../lib/speech"
 import { colors, radius, text } from "../lib/theme"
 
@@ -35,6 +36,11 @@ export default function WritingScreen() {
   const [result, setResult] = useState(null)
 
   const letter = HIJAIYAH_LETTERS[index]
+  const guide = guideFor(letter.id)
+  const guidePaths = ((guide && guide.strokes) || []).map(stroke =>
+    stroke.map(([x, y]) => ({ x: x * size, y: y * size }))
+  )
+  const guideDots = ((guide && guide.dots) || []).map(([x, y]) => ({ x: x * size, y: y * size }))
   const written = Object.keys(kids.writing || {}).length
   const record = kids.writing ? kids.writing[letter.id] : null
 
@@ -76,7 +82,7 @@ export default function WritingScreen() {
   }
 
   const check = () => {
-    const { score } = scoreStrokes(strokes, size)
+    const { score, precision, coverage } = scoreStrokes(strokes, size, guide)
     const stars = starsForScore(score)
     const previous = record
     if (score > 0) actions.saveWriting(letter.id, score)
@@ -84,6 +90,8 @@ export default function WritingScreen() {
     if (earned) actions.addStars(earned)
     setResult({
       score,
+      precision,
+      coverage,
       stars,
       earned,
       best: Math.max(score, previous ? previous.score : 0),
@@ -111,7 +119,9 @@ export default function WritingScreen() {
             <Text style={text.h2}>
               {letter.letter} · {letter.name}
             </Text>
-            <Text style={text.muted}>Tebalkan huruf abu-abu dengan jari di kotak.</Text>
+            <Text style={text.muted}>
+              Mulai dari titik hijau, lalu telusuri garis putus-putus dengan jari.
+            </Text>
           </View>
           <Button
             label="🔊"
@@ -143,11 +153,32 @@ export default function WritingScreen() {
               x={size / 2}
               y={size * 0.76}
               fontSize={size * 0.62}
-              fill="#e7e0f6"
+              fill="#f3eefb"
               textAnchor="middle"
             >
               {letter.letter}
             </SvgText>
+            {guidePaths.map((stroke, strokeIndex) => (
+              <Path
+                key={`guide-${strokeIndex}`}
+                d={pathFor(stroke)}
+                stroke="#cdbbea"
+                strokeWidth={Math.max(10, size * 0.075)}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+                strokeDasharray={`${Math.max(1, size * 0.004)} ${Math.max(7, size * 0.03)}`}
+              />
+            ))}
+            {guideDots.map((dot, dotIndex) => (
+              <Circle
+                key={`dot-${dotIndex}`}
+                cx={dot.x}
+                cy={dot.y}
+                r={Math.max(3, size * 0.016)}
+                fill="#c9b8e8"
+              />
+            ))}
             {strokes.map((stroke, strokeIndex) => (
               <Path
                 key={strokeIndex}
@@ -158,6 +189,26 @@ export default function WritingScreen() {
                 strokeLinejoin="round"
                 fill="none"
               />
+            ))}
+            {guidePaths.map((stroke, strokeIndex) => (
+              <G key={`start-${strokeIndex}`}>
+                <Circle
+                  cx={stroke[0].x}
+                  cy={stroke[0].y}
+                  r={Math.max(7, size * 0.026)}
+                  fill="#1aa06a"
+                />
+                <SvgText
+                  x={stroke[0].x}
+                  y={stroke[0].y + size * 0.012}
+                  fontSize={Math.max(9, size * 0.03)}
+                  fontWeight="bold"
+                  fill="#ffffff"
+                  textAnchor="middle"
+                >
+                  {strokeIndex + 1}
+                </SvgText>
+              </G>
             ))}
           </Svg>
         </View>
@@ -192,11 +243,16 @@ export default function WritingScreen() {
             Nilai {result.score} · rekor {result.best}
             {result.earned ? ` · dapat ${result.earned} ⭐` : ""}
           </Text>
+          <Text style={[text.muted, styles.center]}>
+            Mengikuti jalur {Math.round(result.precision * 100)}% · jalur tertelusuri{" "}
+            {Math.round(result.coverage * 100)}%
+          </Text>
           {result.stars ? (
             <Text style={styles.stars}>{"⭐".repeat(result.stars)}</Text>
           ) : (
             <Text style={[text.muted, styles.center]}>
-              Tebalkan lebih penuh mengikuti bentuk huruf, lalu nilai lagi.
+              Telusuri lagi dari titik hijau mengikuti garis putus-putus sampai seluruh huruf,
+              lalu nilai lagi.
             </Text>
           )}
           <View style={styles.tools}>
@@ -246,8 +302,9 @@ export default function WritingScreen() {
       </View>
 
       <Text style={[text.muted, styles.note]}>
-        Nilai dihitung dari seberapa penuh dan rapi goresan di dalam kotak, bukan dari ketepatan
-        bentuk huruf. Bintang hanya diberikan sekali untuk tiap huruf.
+        Nilai dihitung dari kedekatan goresan dengan jalur huruf (garis putus-putus) dan seberapa
+        penuh jalur itu ditelusuri, bukan dari pengenalan bentuk tulisan. Bintang hanya diberikan
+        sekali untuk tiap huruf.
       </Text>
     </Screen>
   )
