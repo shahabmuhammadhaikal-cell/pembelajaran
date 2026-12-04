@@ -85,6 +85,87 @@ function guideStrokeData(guide, size) {
   })
 }
 
+/** Titik-titik panduan untuk tahap "tanpa garis": jarak antar titik ±5,5% kanvas. */
+export function guideDotMarkers(guide, size) {
+  const limit = Number(size) > 0 ? Number(size) : 1
+  const step = Math.max(6, limit * 0.055)
+  const dots = []
+  for (const stroke of guideStrokeData(guide, limit)) {
+    let lastX = null
+    let lastY = null
+    for (const sample of stroke.samples) {
+      if (lastX === null || Math.hypot(sample.x - lastX, sample.y - lastY) >= step) {
+        dots.push({ x: sample.x, y: sample.y })
+        lastX = sample.x
+        lastY = sample.y
+      }
+    }
+  }
+  return dots
+}
+
+/**
+ * Bahan tanda di layar hasil: bagian jalur panduan yang belum tersentuh dan
+ * bagian goresan anak yang jauh dari jalur.
+ */
+export function writingFeedback(strokes, size, guide) {
+  const limit = Number(size) > 0 ? Number(size) : 1
+  const guideStrokes = guideStrokeData(guide, limit)
+  const segments = guideSegments(guide, limit)
+  const points = []
+  for (const stroke of strokes || []) {
+    for (const point of stroke || []) {
+      if (point && Number.isFinite(point.x) && Number.isFinite(point.y)) points.push(point)
+    }
+  }
+
+  // Tanda di layar hasil memakai toleransi lebih ketat daripada penilaian:
+  // bagian yang benar-benar belum tersentuh harus terlihat jelas.
+  const coverTolerance = limit * 0.045
+  const missed = []
+  for (const guideStroke of guideStrokes) {
+    let run = null
+    for (const sample of guideStroke.samples) {
+      let best = Infinity
+      for (const point of points) {
+        const distance = (point.x - sample.x) ** 2 + (point.y - sample.y) ** 2
+        if (distance < best) best = distance
+      }
+      if (Math.sqrt(best) > coverTolerance) {
+        if (run) run.push({ x: sample.x, y: sample.y })
+        else {
+          run = [{ x: sample.x, y: sample.y }]
+          missed.push(run)
+        }
+      } else {
+        run = null
+      }
+    }
+  }
+
+  const tolerance = limit * TOLERANCE
+  const offPath = []
+  for (const stroke of strokes || []) {
+    let run = null
+    for (let index = 1; index < (stroke || []).length; index += 1) {
+      const a = stroke[index - 1]
+      const b = stroke[index]
+      const middle = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+      if (distanceToGuide(middle, segments) > tolerance) {
+        if (run) run.push({ x: b.x, y: b.y })
+        else {
+          run = [{ x: a.x, y: a.y }, { x: b.x, y: b.y }]
+          offPath.push(run)
+        }
+      } else {
+        run = null
+      }
+    }
+  }
+
+  return { missed: missed.filter(run => run.length >= 2), offPath }
+}
+
 function guideSamples(segments, size) {
   const step = Math.max(2, size * SAMPLE_STEP)
   const samples = []

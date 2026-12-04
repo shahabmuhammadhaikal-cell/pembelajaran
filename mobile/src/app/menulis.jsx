@@ -13,7 +13,13 @@ import { Button, Card, ProgressBar, Screen, SectionTitle } from "../components/u
 import { BrandMark } from "../components/BrandHeader"
 import { useKids } from "../lib/progress"
 import { HIJAIYAH_LETTERS } from "../lib/hijaiyah"
-import { PASS_SCORE, scoreStrokes, starsForWriting } from "../lib/writing"
+import {
+  PASS_SCORE,
+  guideDotMarkers,
+  scoreStrokes,
+  starsForWriting,
+  writingFeedback
+} from "../lib/writing"
 import { guideFor } from "../lib/hijaiyahPaths"
 import { speak } from "../lib/speech"
 import { colors, radius, text } from "../lib/theme"
@@ -34,13 +40,23 @@ export default function WritingScreen() {
   const [index, setIndex] = useState(0)
   const [strokes, setStrokes] = useState([])
   const [result, setResult] = useState(null)
+  const [attempts, setAttempts] = useState({})
 
   const letter = HIJAIYAH_LETTERS[index]
+  const stage = Math.min(attempts[letter.id] || 0, 2)
   const guide = guideFor(letter.id)
   const guidePaths = ((guide && guide.strokes) || []).map(stroke =>
     stroke.map(([x, y]) => ({ x: x * size, y: y * size }))
   )
   const guideDots = ((guide && guide.dots) || []).map(([x, y]) => ({ x: x * size, y: y * size }))
+  const dotMarkers = stage === 1 ? guideDotMarkers(guide, size) : []
+  const feedback = result ? writingFeedback(strokes, size, guide) : null
+  const stageHint =
+    stage === 0
+      ? "Percobaan 1: mulai dari titik hijau, lalu telusuri garis putus-putus."
+      : stage === 1
+        ? "Percobaan 2: garis penuh diganti titik-titik — telusuri dari titik hijau."
+        : "Percobaan 3: tanpa panduan — tulis hurufnya sendiri mulai dari titik hijau."
   const written = Object.keys(kids.writing || {}).length
   const record = kids.writing ? kids.writing[letter.id] : null
 
@@ -84,6 +100,7 @@ export default function WritingScreen() {
   const check = () => {
     const { score, precision, coverage, start, order } = scoreStrokes(strokes, size, guide)
     const stars = starsForWriting(score, start, order)
+    setAttempts(previous => ({ ...previous, [letter.id]: (previous[letter.id] || 0) + 1 }))
     const previous = record
     if (score > 0) actions.saveWriting(letter.id, score)
     const earned = !previous && stars > 0 ? stars : 0
@@ -121,9 +138,8 @@ export default function WritingScreen() {
             <Text style={text.h2}>
               {letter.letter} · {letter.name}
             </Text>
-            <Text style={text.muted}>
-              Mulai dari titik hijau, lalu telusuri garis putus-putus dengan jari.
-            </Text>
+            <Text style={styles.stageTag}>Panduan {stage + 1}/3</Text>
+            <Text style={text.muted}>{stageHint}</Text>
           </View>
           <Button
             label="🔊"
@@ -151,16 +167,27 @@ export default function WritingScreen() {
                 strokeDasharray="6 8"
               />
             ))}
-            {guidePaths.map((stroke, strokeIndex) => (
-              <Path
-                key={`guide-${strokeIndex}`}
-                d={pathFor(stroke)}
-                stroke="#cdbbea"
-                strokeWidth={Math.max(10, size * 0.075)}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-                strokeDasharray={`${Math.max(1, size * 0.004)} ${Math.max(7, size * 0.03)}`}
+            {stage === 0
+              ? guidePaths.map((stroke, strokeIndex) => (
+                  <Path
+                    key={`guide-${strokeIndex}`}
+                    d={pathFor(stroke)}
+                    stroke="#cdbbea"
+                    strokeWidth={Math.max(10, size * 0.075)}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    fill="none"
+                    strokeDasharray={`${Math.max(1, size * 0.004)} ${Math.max(7, size * 0.03)}`}
+                  />
+                ))
+              : null}
+            {dotMarkers.map((dot, dotIndex) => (
+              <Circle
+                key={`marker-${dotIndex}`}
+                cx={dot.x}
+                cy={dot.y}
+                r={Math.max(2.5, size * 0.014)}
+                fill="#b9a3e3"
               />
             ))}
             {guideDots.map((dot, dotIndex) => (
@@ -177,12 +204,40 @@ export default function WritingScreen() {
                 key={strokeIndex}
                 d={pathFor(stroke)}
                 stroke={colors.purple}
+                strokeOpacity={feedback ? 0.5 : 1}
                 strokeWidth={Math.max(8, size * 0.035)}
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 fill="none"
               />
             ))}
+            {feedback
+              ? feedback.missed.map((line, lineIndex) => (
+                  <Path
+                    key={`missed-${lineIndex}`}
+                    d={pathFor(line)}
+                    stroke="#f2a52c"
+                    strokeWidth={Math.max(8, size * 0.05)}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    fill="none"
+                    strokeDasharray={`${Math.max(2, size * 0.012)} ${Math.max(6, size * 0.022)}`}
+                  />
+                ))
+              : null}
+            {feedback
+              ? feedback.offPath.map((line, lineIndex) => (
+                  <Path
+                    key={`off-${lineIndex}`}
+                    d={pathFor(line)}
+                    stroke="#e5484d"
+                    strokeWidth={Math.max(8, size * 0.04)}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    fill="none"
+                  />
+                ))
+              : null}
             {guidePaths.map((stroke, strokeIndex) => (
               <G key={`start-${strokeIndex}`}>
                 <Circle
@@ -244,6 +299,12 @@ export default function WritingScreen() {
             Mulai dari titik awal {Math.round(result.start * 100)}% · urutan goresan{" "}
             {Math.round(result.order * 100)}%
           </Text>
+          {feedback && (feedback.missed.length || feedback.offPath.length) ? (
+            <Text style={[text.muted, styles.center]}>
+              🟡 Kuning: jalur yang belum disentuh · 🔴 Merah: goresan di luar jalur.
+              Panduan berikutnya {stage >= 2 ? "tetap tanpa garis" : "lebih samar"}.
+            </Text>
+          ) : null}
           {result.stars === 0 && (result.start < 0.7 || result.order < 0.75) ? (
             <Text style={[text.muted, styles.center]}>
               Mulai goresan pertama tepat di titik hijau, lalu ikuti garis putus-putus sampai
@@ -305,10 +366,11 @@ export default function WritingScreen() {
       </View>
 
       <Text style={[text.muted, styles.note]}>
-        Nilai dihitung dari kedekatan goresan dengan jalur huruf (garis putus-putus), seberapa
-        penuh jalur itu ditelusuri, apakah goresan dimulai di titik hijau, dan apakah urutan
-        goresannya benar — bukan dari pengenalan bentuk tulisan. Bintang 2–3 hanya diberikan bila
-        cara menulisnya benar. Bintang hanya diberikan sekali untuk tiap huruf.
+        Nilai dihitung dari kedekatan goresan dengan jalur huruf, seberapa penuh jalur itu
+        ditelusuri, apakah goresan dimulai di titik hijau, dan apakah urutan goresannya benar —
+        bukan dari pengenalan bentuk tulisan. Panduan memudar tiap percobaan: garis penuh, lalu
+        titik-titik, lalu hanya titik awal. Bintang 2–3 hanya diberikan bila cara menulisnya
+        benar, dan bintang hanya diberikan sekali untuk tiap huruf.
       </Text>
     </Screen>
   )
@@ -322,6 +384,17 @@ const styles = StyleSheet.create({
   letterCard: { gap: 10, alignItems: "center" },
   letterTop: { flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "stretch" },
   flex: { flex: 1, gap: 2 },
+  stageTag: {
+    alignSelf: "flex-start",
+    fontSize: 10.5,
+    fontWeight: "800",
+    color: "#6b4fa8",
+    backgroundColor: "#f2ebff",
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    overflow: "hidden"
+  },
   canvas: {
     borderRadius: radius.lg,
     borderWidth: 3,
